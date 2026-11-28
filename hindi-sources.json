@@ -1,0 +1,25 @@
+{
+  "_note": "Hindi dub ki khabrein kahan se aayein. YouTube mein 'handle' channel ke link se lo (youtube.com/@NAAM). Status message mein agar kisi channel ke aage ❌ aaye to yahan sahi handle daal do, ya 'channel_id' (UC se shuru) likh do. mode: all = har video, hindi = jisme Hindi likha ho, announce = Hindi + trailer/release/date wali, anime = Hindi + anime ka naam.",
+  "youtube": [
+    { "name": "Crunchyroll India", "handle": "@CrunchyrollIndia", "mode": "announce" },
+    { "name": "Muse India", "handle": "@MuseIndia", "mode": "hindi" },
+    { "name": "Muse Hindi Dub", "handle": "@MuseHindiDub", "mode": "all" },
+    { "name": "Netflix India", "handle": "@NetflixIndia", "mode": "anime" },
+    { "name": "Sony YAY", "handle": "@SonyYAY", "mode": "anime" }
+  ],
+  "rss": [
+    { "name": "Anime News Network", "url": "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=w" }
+  ],
+  "queries": [
+    "\"Hindi dub\" anime",
+    "\"Hindi dubbed\" anime",
+    "Crunchyroll Hindi dub",
+    "Crunchyroll India Hindi Tamil Telugu",
+    "Muse India Hindi dub",
+    "Netflix anime Hindi dub",
+    "anime Hindi dub release date",
+    "Sony YAY anime",
+    "एनीमे हिंदी डब",
+    "हिंदी डब एनीमे रिलीज"
+  ]
+}
