@@ -36,15 +36,17 @@ jobs:
         env:
           BLOG_URL: ${{ secrets.BLOG_URL }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          NTFY_TOPIC_MONITOR: ${{ secrets.NTFY_TOPIC_MONITOR }}   # optional: site alerts ke liye alag topic
-          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}                   # optional
+          NTFY_TOPIC_MONITOR: ${{ secrets.NTFY_TOPIC_MONITOR }}   # optional: site down alerts alag topic par
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Run checker
         run: node checker.js
         env:
           BLOG_URL: ${{ secrets.BLOG_URL }}
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}                   # watchani-dubs: sirf link reports
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          NTFY_CACHE: 'no'
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           RUN_MINUTES: '40'
