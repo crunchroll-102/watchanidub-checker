@@ -1,10 +1,10 @@
 {
-  "_note": "Hindi dub ki khabrein kahan se aayein. YouTube mein 'handle' channel ke link se lo (youtube.com/@NAAM). Status message mein agar kisi channel ke aage ❌ aaye to yahan sahi handle daal do, ya 'channel_id' (UC se shuru) likh do. mode: all = har video, hindi = jisme Hindi likha ho, announce = Hindi + trailer/release/date wali, anime = Hindi + anime ka naam.",
+  "_note": "Where Hindi dub news comes from. For YouTube, 'channel_id' (starts with UC) is the most reliable. 'handle' is the @name from the channel link. mode: all = every video, hindi = videos with Hindi in title/description, announce = Hindi + trailer/release/date, anime = Hindi + a known anime name.",
   "youtube": [
     { "name": "Crunchyroll India", "handle": "@CrunchyrollIndia", "mode": "announce" },
-    { "name": "Muse India", "handle": "@MuseIndia", "mode": "hindi" },
+    { "name": "Muse India", "channel_id": "UCYYhAzgWuxPauRXdPpLAX3Q", "handle": "@museindiachannel", "mode": "hindi" },
     { "name": "Muse Hindi Dub", "handle": "@MuseHindiDub", "mode": "all" },
-    { "name": "Netflix India", "handle": "@NetflixIndia", "mode": "anime" },
+    { "name": "Netflix India", "channel_id": "UCZSNzBgFub_WWil6TOTYwAg", "handle": "@netflixindiaofficial", "mode": "anime" },
     { "name": "Sony YAY", "handle": "@SonyYAY", "mode": "anime" }
   ],
   "rss": [
