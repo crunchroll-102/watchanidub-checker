@@ -1,11 +1,10 @@
 // ================================================================
-//  Watchanidubs - Site Monitor v2 (har ghante)
+//  Watchanidubs - Site Monitor v3 (har ghante)
 //  - Site khul rahi hai ya nahi (DNS, HTTP, Blogger "blog removed")
 //  - Site kisi doosre domain par redirect to nahi ho rahi
-//  - SSL certificate aur domain registration expiry ka alert
+//  - SSL certificate aur domain expiry ka alert
 //  - Koi published post achanak gayab ho jaye to alert
-//  v2: expired SSL bhi pakadta hai, lambi list kat'ti nahi,
-//      alag ntfy topic (NTFY_TOPIC_MONITOR) ka option
+//  v3: saare messages English mein
 // ================================================================
 const admin = require('firebase-admin');
 const tls = require('tls');
@@ -23,16 +22,16 @@ const MAX_LIST = 20;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const bare = (h) => String(h || '').toLowerCase().replace(/^www\./, '');
 
-// Blogger jab blog band karta hai to yeh alfaaz page par hote hain
 const REMOVED_WORDS = ['blog has been removed', 'blog has been deleted', 'sorry, the blog at', 'blog not found',
   'this blog is open to invited readers only', 'has been removed for violating'];
 
 async function notify(title, body, opts = {}) {
   if (!NTFY_TOPIC) { console.log('[ntfy off]', title, body); return true; }
-  const msg = body.length > 3500 ? body.slice(0, 3450) + '\n... aur bhi hain' : body;
+  const msg = body.length > 3500 ? body.slice(0, 3450) + '\n... and more' : body;
   let q = '?title=' + encodeURIComponent(title) + '&tags=' + encodeURIComponent(opts.tags || 'bell') +
           '&priority=' + encodeURIComponent(opts.priority || 'default');
   if (opts.click) q += '&click=' + encodeURIComponent(opts.click);
+  if ((ENV.NTFY_CACHE || 'yes').trim().toLowerCase() === 'no') q += '&cache=no';
   const headers = NTFY_TOKEN ? { Authorization: 'Bearer ' + NTFY_TOKEN } : {};
   for (let t = 1; t <= 3; t++) {
     try {
@@ -53,7 +52,6 @@ async function fetchT(url, opts = {}, ms = 20000) {
   finally { clearTimeout(timer); }
 }
 
-// Site ki feed chal rahi hai? (Google ka bot-check homepage par aata hai, feed par aam tor par nahi)
 async function feedAlive(host) {
   for (let t = 1; t <= 2; t++) {
     try {
@@ -75,7 +73,7 @@ async function checkSite(host) {
   catch (e) {
     await sleep(20000);
     try { await dns.lookup(host); }
-    catch (e2) { return { ok: false, reason: 'DNS kaam nahi kar raha (domain expire ho gaya ya DNS settings badal gayi): ' + (e2.code || e2.message) }; }
+    catch (e2) { return { ok: false, reason: 'DNS is not working (domain may have expired or DNS settings changed): ' + (e2.code || e2.message) }; }
   }
   let last = '';
   for (let t = 1; t <= 3; t++) {
@@ -86,15 +84,15 @@ async function checkSite(host) {
       console.log('Homepage:', r.status, r.url);
       if (bare(finalHost) !== bare(host)) {
         if (/(^|\.)(google\.[a-z.]+|blogger\.com|blogspot\.com|googleusercontent\.com)$/i.test(finalHost)) {
-          if (await feedAlive(host)) { console.log('Google ka bot-check page mila, lekin feed theek hai: site OK'); return { ok: true }; }
-          return { ok: false, reason: `Site Google/Blogger ke page par ja rahi hai aur feed bhi nahi khul rahi.\n${r.url}\nBlog band, private ya removed ho sakta hai. Blogger dashboard aur Gmail check karo.` };
+          if (await feedAlive(host)) { console.log('Google bot-check page, but feed is fine: site OK'); return { ok: true }; }
+          return { ok: false, reason: `Site is going to a Google/Blogger page and the feed is not opening either.\n${r.url}\nThe blog may be closed, private or removed. Check the Blogger dashboard and Gmail.` };
         }
-        return { ok: false, reason: `Site doosre domain par redirect ho rahi hai: ${r.url}\nYeh domain hijack ya DNS change ho sakta hai.` };
+        return { ok: false, reason: `Site is redirecting to another domain: ${r.url}\nThis could be a domain hijack or a DNS change.` };
       }
       const rm = REMOVED_WORDS.find((w) => body.includes(w));
-      if (rm) return { ok: false, reason: `Blogger page keh raha hai: "${rm}"\nBlogger dashboard aur Gmail foran check karo.` };
+      if (rm) return { ok: false, reason: `Blogger page says: "${rm}"\nCheck the Blogger dashboard and Gmail right away.` };
       if (r.status >= 400) throw new Error('HTTP ' + r.status);
-      if (body.length < 500) throw new Error('page lagbhag khali hai');
+      if (body.length < 500) throw new Error('page is almost empty');
       return { ok: true };
     } catch (e) {
       last = e.name === 'AbortError' ? 'timeout (20 sec)' : String(e.message || e);
@@ -105,7 +103,6 @@ async function checkSite(host) {
 }
 
 // ---------------- 2. SSL expiry ----------------
-// rejectUnauthorized:false = expired / ghalat certificate bhi padh sakein (warna error aata aur alert na jata)
 function sslExpiry(host) {
   return new Promise((resolve, reject) => {
     const s = tls.connect(443, host, { servername: host, timeout: 15000, rejectUnauthorized: false }, () => {
@@ -133,27 +130,26 @@ async function domainExpiry(host) {
   return ev && ev.eventDate ? new Date(ev.eventDate) : null;
 }
 
-// expiry warning sirf tab jab har threshold pehli dafa cross ho
 async function expiryAlert(st, key, name, date, thresholds) {
   const left = Math.ceil((date.getTime() - Date.now()) / DAY);
   const iso = date.toISOString().slice(0, 10);
   const rec = st[key] || {};
   if (rec.date !== iso) {
-    if (rec.date && rec.date < iso) await notify(`${name} renew ho gaya`, `Nayi expiry: ${iso} (${left} din baqi)`, { tags: 'white_check_mark', priority: 'low' });
+    if (rec.date && rec.date < iso) await notify(`${name} renewed`, `New expiry: ${iso} (${left} days left)`, { tags: 'white_check_mark', priority: 'low' });
     st[key] = { date: iso, lastTh: 9999 };
   }
   const th = thresholds.filter((t) => left <= t).sort((a, b) => a - b)[0];
   if (th !== undefined && th < st[key].lastTh) {
     const expired = left <= 0;
-    const ok = await notify(expired ? `${name} EXPIRE ho chuka hai!` : `${name} ${left} din mein expire hoga`,
-      `Expiry date: ${iso}\n${expired ? 'Foran renew karo, warna site band ho jaye gi.' : 'Waqt par renew kar lo.'}`,
+    const ok = await notify(expired ? `${name} has EXPIRED!` : `${name} expires in ${left} days`,
+      `Expiry date: ${iso}\n${expired ? 'Renew right away or the site will go down.' : 'Renew it in time.'}`,
       { tags: expired ? 'rotating_light' : 'warning', priority: (left <= 3 ? 'urgent' : 'high') });
     if (ok) st[key].lastTh = th;
   }
   return left;
 }
 
-// ---------------- 4. Saari published posts ----------------
+// ---------------- 4. All published posts ----------------
 async function allPosts() {
   const out = {};
   let start = 1;
@@ -198,21 +194,21 @@ async function main() {
   if (!site.ok) {
     if (!st.downSince) {
       st.downSince = Date.now(); st.downNotified = Date.now();
-      await notify('Site DOWN hai!', `${BLOG_URL}\n${site.reason}`, { tags: 'rotating_light', priority: 'urgent', click: BLOG_URL });
+      await notify('Site is DOWN!', `${BLOG_URL}\n${site.reason}`, { tags: 'rotating_light', priority: 'urgent', click: BLOG_URL });
     } else if (Date.now() - st.downNotified > 6 * HOUR) {
       const h = Math.round((Date.now() - st.downSince) / HOUR);
-      await notify('Site abhi bhi down hai', `${h} ghante se down\n${site.reason}`, { tags: 'rotating_light', priority: 'high', click: BLOG_URL });
+      await notify('Site is still down', `Down for ${h} hours\n${site.reason}`, { tags: 'rotating_light', priority: 'high', click: BLOG_URL });
       st.downNotified = Date.now();
     }
     console.log('SITE DOWN:', site.reason);
   } else {
     if (st.downSince) {
       const m = Math.max(1, Math.round((Date.now() - st.downSince) / 60000));
-      await notify('Site wapis chal padi', `Takreeban ${m} minute down rahi.`, { tags: 'white_check_mark' });
+      await notify('Site is back up', `It was down for about ${m} minutes.`, { tags: 'white_check_mark' });
       st.downSince = 0; st.downNotified = 0;
     }
     console.log('Site OK');
-    summary.push('Site: chal rahi hai');
+    summary.push('Site: up');
   }
 
   // ---- 2. SSL ----
@@ -220,12 +216,11 @@ async function main() {
     const ssl = await sslExpiry(host);
     if (ssl) {
       const d = await expiryAlert(st, 'ssl', 'SSL certificate', ssl.date, [10, 3, 1]);
-      summary.push(`SSL: ${d} din baqi`); console.log('SSL days left', d);
-      // expire nahi hua lekin phir bhi ghalat (jaise domain match nahi): din mein ek dafa batao
+      summary.push(`SSL: ${d} days left`); console.log('SSL days left', d);
       if (d > 0 && ssl.authErr && !/EXPIRED/i.test(ssl.authErr)) {
         const today = new Date(Date.now() + 5 * HOUR).toISOString().slice(0, 10);
         if (st.sslErrDay !== today) {
-          await notify('SSL certificate mein masla', `${host}: ${ssl.authErr}\nBrowser mein "Not secure" aa sakta hai. Blogger > Settings > HTTPS check karo.`, { tags: 'warning', priority: 'high' });
+          await notify('SSL certificate problem', `${host}: ${ssl.authErr}\nBrowsers may show "Not secure". Check Blogger > Settings > HTTPS.`, { tags: 'warning', priority: 'high' });
           st.sslErrDay = today;
         }
       }
@@ -236,19 +231,19 @@ async function main() {
   if (!/\.blogspot\.com$/i.test(host)) {
     try {
       const exp = await domainExpiry(host);
-      if (exp) { const d = await expiryAlert(st, 'domain', 'Domain', exp, [30, 14, 7, 3, 1]); summary.push(`Domain: ${d} din baqi`); console.log('Domain days left', d); }
-      else throw new Error('expiry date nahi mili');
+      if (exp) { const d = await expiryAlert(st, 'domain', 'Domain', exp, [30, 14, 7, 3, 1]); summary.push(`Domain: ${d} days left`); console.log('Domain days left', d); }
+      else throw new Error('expiry date not found');
     } catch (e) {
       console.log('Domain check error:', e.message);
       if (!st.rdapWarned) {
-        await notify('Domain expiry ka automatic check nahi ho saka',
-          `${apexDomain(host)} ki expiry date online nahi mil saki (${e.message}). Registrar ki website se date dekh kar khud yaad rakhna.`, { tags: 'information_source', priority: 'low' });
+        await notify('Could not check domain expiry automatically',
+          `The expiry date for ${apexDomain(host)} could not be found online (${e.message}). Check it on your registrar's website and keep a reminder.`, { tags: 'information_source', priority: 'low' });
         st.rdapWarned = 1;
       }
     }
   }
 
-  // ---- 4. Posts (sirf jab site chal rahi ho) ----
+  // ---- 4. Posts (only when site is up) ----
   if (site.ok) {
     try {
       const now = await allPosts();
@@ -256,37 +251,36 @@ async function main() {
       const n = Object.keys(now).length;
       if (!prev) {
         await M.child('posts').set(now);
-        console.log('Post list pehli dafa save hui:', n);
+        console.log('Post list saved for the first time:', n);
       } else {
         const prevN = Object.keys(prev).length;
         const missing = Object.keys(prev).filter((id) => !now[id]);
         if (missing.length > 5 && n < prevN * 0.5) {
-          // bohot saari posts ek saath gayab: feed masla ya blog par bara action. List overwrite nahi karte.
           if (!st.massWarned || Date.now() - st.massWarned > 6 * HOUR) {
-            await notify('Site ki posts bohot kam dikh rahi hain!',
-              `Pehle ${prevN} posts thi, abhi sirf ${n} nazar aa rahi hain.\nBlogger dashboard aur Gmail foran check karo.`, { tags: 'rotating_light', priority: 'urgent' });
+            await notify('Far fewer posts showing on the site!',
+              `There were ${prevN} posts, now only ${n} are visible.\nCheck the Blogger dashboard and Gmail right away.`, { tags: 'rotating_light', priority: 'urgent' });
             st.massWarned = Date.now();
           }
         } else {
           st.massWarned = 0;
           let ok = true;
           if (missing.length) {
-            ok = await notify(`${missing.length} post site se hat gayi`,
+            ok = await notify(`${missing.length} post${missing.length > 1 ? 's' : ''} removed from the site`,
               missing.slice(0, MAX_LIST).map((id) => `• ${prev[id].t}\n  ${prev[id].u}`).join('\n') +
-              (missing.length > MAX_LIST ? `\n... aur ${missing.length - MAX_LIST} posts` : '') +
-              '\n\nAgar aapne khud draft ya delete nahi ki, to Blogger dashboard aur Gmail check karo.',
+              (missing.length > MAX_LIST ? `\n... and ${missing.length - MAX_LIST} more posts` : '') +
+              '\n\nIf you did not draft or delete them yourself, check the Blogger dashboard and Gmail.',
               { tags: 'rotating_light', priority: 'high', click: (prev[missing[0]] || {}).u || BLOG_URL });
           }
-          if (ok) await M.child('posts').set(now);   // alert fail hua to agli run mein dobara try
+          if (ok) await M.child('posts').set(now);
         }
-        console.log(`Posts: ${n} (pehle ${prevN}), gayab: ${missing.length}`);
+        console.log(`Posts: ${n} (before ${prevN}), missing: ${missing.length}`);
       }
       summary.push(`Posts: ${n}`);
     } catch (e) { console.log('Post check error:', e.message); }
   }
 
   if (firstRun) {
-    await notify('Site monitor chalu ho gaya', summary.join('\n') + '\n\nAb har ghante check hoga.', { tags: 'white_check_mark' });
+    await notify('Site monitor is active', summary.join('\n') + '\n\nChecking every hour from now on.', { tags: 'white_check_mark' });
     st.started = Date.now();
   }
   st.lastRun = Date.now();
@@ -295,6 +289,6 @@ async function main() {
 
 main().then(() => process.exit(0)).catch(async (e) => {
   console.error(e);
-  await notify('Site monitor FAIL hua', String(e.message || e), { tags: 'x', priority: 'high' });
+  await notify('Site monitor FAILED', String(e.message || e), { tags: 'x', priority: 'high' });
   process.exit(1);
 });
