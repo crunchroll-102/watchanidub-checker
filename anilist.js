@@ -17,7 +17,8 @@ const { ENV, int, HOUR, DAY, pkDay, sleep, hash36, uniqBy } = L;
 
 const N = L.makeNtfy('NTFY_TOPIC_SUB', '[SUB] ', 'tv');
 const POP = int(ENV.POP, 2000);                 // episode alerts: sirf itni popularity se upar (0 = sab)
-const WEEK_POP = int(ENV.WEEK_POP, 1000);       // roz ki launch list: popularity limit (0 = sab)
+const WEEK_POP = int(ENV.WEEK_POP, 1000);
+const MOVIE_POP = int(ENV.MOVIE_POP, 1000);          // anime movies: popularity limit (0 = sab)       // roz ki launch list: popularity limit (0 = sab)
 const PRE_MIN = int(ENV.PRE_MIN, 60);
 const SCHEDULE_AHEAD_H = int(ENV.SCHEDULE_AHEAD_H, 3);
 const RELEASE_WINDOW_H = int(ENV.RELEASE_WINDOW_H, 3);
@@ -52,6 +53,10 @@ const SCHED_Q = `query($from:Int,$to:Int,$p:Int){Page(page:$p,perPage:50){pageIn
 const WEEK_Q = `query($from:Int,$to:Int,$p:Int){Page(page:$p,perPage:50){pageInfo{hasNextPage}
   airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,episode:1,sort:TIME){${FIELDS}}}}`;
 
+const MOVIE_Q = `query($from:FuzzyDateInt,$to:FuzzyDateInt){Page(perPage:50){media(type:ANIME,format:MOVIE,isAdult:false,
+  startDate_greater:$from,startDate_lesser:$to,sort:POPULARITY_DESC){id popularity title{romaji english} startDate{year month day} externalLinks{site type}}}}`;
+const fuzzy = (ms) => { const d = new Date(ms + 9 * HOUR); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+
 const nameOf = (m) => ((m.title && (m.title.english || m.title.romaji)) || ('#' + m.id)).slice(0, 90);
 
 async function schedule(query, fromMs, toMs) {
@@ -77,6 +82,16 @@ function loadWatch() {
   } catch (e) { return new Set(); }
 }
 
+// Anime movies (Japan theater release date). Time pata nahi hota, is liye subah 10 baje (PK) maana.
+async function movies(fromMs, toMs) {
+  const d = await anilist(MOVIE_Q, { from: fuzzy(fromMs) - 1, to: fuzzy(toMs) + 1 });
+  return ((d.Page && d.Page.media) || []).filter((m) => m.startDate && m.startDate.year && m.startDate.month && m.startDate.day).map((m) => ({
+    id: m.id, pop: m.popularity || 0, name: nameOf(m),
+    at: Date.UTC(m.startDate.year, m.startDate.month - 1, m.startDate.day, 5, 0),
+    plat: [...new Set((m.externalLinks || []).filter((l) => l && l.type === 'STREAMING' && l.site).map((l) => l.site))].slice(0, 2).join(', ')
+  }));
+}
+
 // ======================= MAIN =======================
 async function main() {
   L.requireTopic(N);
@@ -96,7 +111,14 @@ async function main() {
     key: `${s.id}_${s.ep}`, at: s.at, name: s.name, epTxt: `EP ${s.ep}`, plat: s.plat,
     isNew: s.ep === 1, last: !!(s.total && s.ep === s.total), star: star(s)
   }));
-  console.log('Schedule:', raw.length, '| alert wale:', list.length, '| watchlist:', watch.size);
+  let mv = [];
+  try { mv = (await movies(now - DAY, now + 7 * DAY)).filter((m) => big(m, MOVIE_POP)); } catch (e) { console.log('Movie error:', e.message); }
+  for (const m of mv) if (m.at <= now + 26 * HOUR && m.at >= now - RELEASE_WINDOW_H * HOUR) list.push({
+    key: `movie_${m.id}`, at: m.at, name: m.name, epTxt: '(MOVIE)', plat: m.plat, isNew: true, noHour: true,
+    clockTxt: 'Japan theaters', star: star(m)
+  });
+  list.sort((a, b) => a.at - b.at);
+  console.log('Schedule:', raw.length, '| alert wale:', list.length, '| movies:', mv.length, '| watchlist:', watch.size);
 
   const c = await L.episodeAlerts(N, list, sent, now, {
     quiet: firstV4, preMin: PRE_MIN, aheadH: SCHEDULE_AHEAD_H, releaseH: RELEASE_WINDOW_H, tag: 'tv',
@@ -107,10 +129,10 @@ async function main() {
   if (L.pkHour(now) >= DIGEST_HOUR && st.launchDay !== pkDay(now)) {
     try {
       const wk = uniqBy((await schedule(WEEK_Q, now, now + 7 * DAY)).filter((s) => big(s, WEEK_POP)), (s) => s.id);
-      await L.weeklyLaunches(N, wk.map((s) => ({
-        at: s.at, name: s.name, plat: s.plat, star: star(s),
-        info: `${FMT[s.fmt] || s.fmt}${s.total ? ', ' + s.total + ' ep' : ''}`
-      })), st, now, DIGEST_HOUR, 'new anime');
+      await L.weeklyLaunches(N, [
+        ...wk.map((s) => ({ at: s.at, name: s.name, plat: s.plat, star: star(s), info: `${FMT[s.fmt] || s.fmt}${s.total ? ', ' + s.total + ' ep' : ''}` })),
+        ...mv.filter((m) => m.at > now).map((m) => ({ at: m.at, name: '🎬 ' + m.name, plat: m.plat, star: star(m), info: 'Movie, Japan theaters', clockTxt: 'date' }))
+      ], st, now, DIGEST_HOUR, 'new anime / movies');
     } catch (e) { console.log('Launch list error:', e.message); }
   }
 
