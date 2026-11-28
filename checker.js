@@ -252,13 +252,13 @@ async function main() {
 
   // ---- notifications ----
   if (newlyDead.length) {
-    await notify(`${newlyDead.length} video link dead mila`,
+    await notify(`${newlyDead.length} dead video link${newlyDead.length > 1 ? 's' : ''} found`,
       newlyDead.map((d) => `• ${label(d)}\n  ${d.reason}`).join('\n') +
-      `\n\nStudio > Link Health me "Fix link" dabayein.`,
+      `\n\nGo to Studio > Link Health and press "Fix link".`,
       { tags: 'rotating_light', priority: 'high', click: newlyDead[0].post });
   }
   if (fixedList.length) {
-    await notify(`${fixedList.length} link dobara chal pade`, fixedList.map((d) => `• ${label(d)}`).join('\n'), { tags: 'white_check_mark', priority: 'low' });
+    await notify(`${fixedList.length} link${fixedList.length > 1 ? 's' : ''} working again`, fixedList.map((d) => `• ${label(d)}`).join('\n'), { tags: 'white_check_mark', priority: 'low' });
   }
 
   const deadNow = Object.values(deadMap);
@@ -266,24 +266,24 @@ async function main() {
     const mins = Math.max(1, Math.round((Date.now() - st.cycleStart) / 60000));
     const head = `${S.posts} anime/movies · ${S.links} links · ${mins} min`;
     if (!deadNow.length) {
-      await notify('Report: sab videos theek hain',
-        `${head}\nOK: ${S.ok} · Check nahi ho sake: ${S.unknown}\nKoi dead link nahi.`, { tags: 'white_check_mark' });
+      await notify('Report: all videos OK',
+        `${head}\nOK: ${S.ok} · Could not check: ${S.unknown}\nNo dead links.`, { tags: 'white_check_mark' });
     } else {
-      await notify(`Report: ${deadNow.length} dead link abhi baqi`,
-        `${head}\nOK: ${S.ok} · Dead: ${deadNow.length} · Check nahi ho sake: ${S.unknown}\n\n` +
+      await notify(`Report: ${deadNow.length} dead link${deadNow.length > 1 ? 's' : ''} still pending`,
+        `${head}\nOK: ${S.ok} · Dead: ${deadNow.length} · Could not check: ${S.unknown}\n\n` +
         deadNow.slice(0, 40).map((d) => `• ${label(d)}`).join('\n'), { tags: 'warning', priority: 'high' });
     }
     st.lastDoneSlot = slot; st.lastDoneDate = today; st.cursor = 1;
   } else {
     st.cursor = cursor;
     if (Date.now() - st.cycleStart > 20 * 3600e3 && st.lastProgress !== today) {
-      await notify('Report: check abhi jari hai',
-        `${S.posts} of ~${total} posts check ho chuki · ${S.links} links\nDead: ${deadNow.length} · Check nahi ho sake: ${S.unknown}`, { tags: 'hourglass' });
+      await notify('Report: check still in progress',
+        `${S.posts} of ~${total} posts checked · ${S.links} links\nDead: ${deadNow.length} · Could not check: ${S.unknown}`, { tags: 'hourglass' });
       st.lastProgress = today;
     }
   }
   if (S.links >= 20 && S.unknown / S.links > 0.5 && !st.warnedUnknown) {
-    await notify('Checker ko masla', `${S.unknown} of ${S.links} links check nahi ho sake (host block / slow). GitHub log dekhein.`, { tags: 'warning' });
+    await notify('Link checker problem', `${S.unknown} of ${S.links} links could not be checked (host blocked / slow). Check the GitHub Actions log.`, { tags: 'warning' });
     st.warnedUnknown = 1;
   }
   st.stats = S;
@@ -294,7 +294,7 @@ async function main() {
 
 if (require.main === module) main().then(() => process.exit(0)).catch(async (e) => {
   console.error(e);
-  await notify('Link checker FAIL hua', String(e.message || e), { tags: 'x', priority: 'high' });
+  await notify('Link checker FAILED', String(e.message || e), { tags: 'x', priority: 'high' });
   process.exit(1);
 });
 
