@@ -38,6 +38,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NTFY_TOPIC_MONITOR: ${{ secrets.NTFY_TOPIC_MONITOR }}   # optional: site down alerts alag topic par
           NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          NTFY_CACHE: 'no'
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Run checker
