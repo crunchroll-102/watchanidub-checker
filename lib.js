@@ -12,7 +12,7 @@ function int(v, d) { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 
 
 const MIN = 60e3, HOUR = 3600e3, DAY = 86400e3, TZ = 5 * HOUR;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const WD = ['Itwar', 'Peer', 'Mangal', 'Budh', 'Jumeraat', 'Juma', 'Hafta'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pkDay = (ms) => new Date(ms + TZ).toISOString().slice(0, 10);
@@ -20,10 +20,9 @@ const pkHour = (ms = Date.now()) => new Date(ms + TZ).getUTCHours();
 const pkDate = (ms) => { const d = new Date(ms + TZ); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
 function pkClock(ms) {
   const d = new Date(ms + TZ), h = d.getUTCHours();
-  const part = h < 4 ? 'raat' : h < 12 ? 'subah' : h < 16 ? 'dopehar' : h < 19 ? 'sham' : 'raat';
-  return `${part} ${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  return `${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
-const whenWord = (at, now) => pkDay(at) === pkDay(now) ? 'Aaj' : pkDay(at) === pkDay(now + DAY) ? 'Kal' : pkDate(at);
+const whenWord = (at, now) => pkDay(at) === pkDay(now) ? 'Today' : pkDay(at) === pkDay(now + DAY) ? 'Tomorrow' : pkDate(at);
 const hash36 = (s) => { let h = 5381; for (const c of String(s)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const uniqBy = (arr, fn) => { const m = new Map(); for (const x of arr) if (!m.has(fn(x))) m.set(fn(x), x); return [...m.values()]; };
 const groupByTime = (arr) => { const m = new Map(); for (const s of arr) { if (!m.has(s.at)) m.set(s.at, []); m.get(s.at).push(s); } return [...m.entries()]; };
@@ -53,7 +52,7 @@ function makeNtfy(topicEnv, label = '', defaultTags = 'bell') {
   async function notify(title, body, opts = {}) {
     title = label + title;
     if (!topic) { console.log(`[${topicEnv} secret nahi mila, message nahi gaya]`, title, '\n' + body); return false; }
-    const msg = body.length > 3800 ? body.slice(0, 3750) + '\n... aur bhi hain' : body;
+    const msg = body.length > 3800 ? body.slice(0, 3750) + '\n... and more' : body;
     let q = '?title=' + encodeURIComponent(title) +
             '&tags=' + encodeURIComponent(opts.tags || defaultTags) +
             '&priority=' + encodeURIComponent(opts.priority || 'default');
@@ -102,7 +101,7 @@ function requireTopic(N) {
 const clockOf = (s) => s.clockTxt || pkClock(s.at);
 const epLine = (s, now, withDay) =>
   `• ${withDay ? whenWord(s.at, now) + ' ' : ''}${clockOf(s)} | ${s.name} ${s.epTxt}` +
-  `${s.plat ? ' (' + s.plat + ')' : ''}${s.last ? ' (aakhri)' : ''}${s.isNew ? ' 🆕' : ''}${s.star || ''}`;
+  `${s.plat ? ' (' + s.plat + ')' : ''}${s.last ? ' (final)' : ''}${s.isNew ? ' 🆕' : ''}${s.star || ''}`;
 
 // o = { quiet, preMin, aheadH, releaseH, tag, releaseFooter }
 async function episodeAlerts(N, list, sent, now, o) {
@@ -115,8 +114,8 @@ async function episodeAlerts(N, list, sent, now, o) {
     for (const s of day) sent['d_' + s.key] = now;
   } else if (day.length) {
     const ok = await N.notifyList(
-      day.length === 1 ? `${whenWord(day[0].at, now)} ${clockOf(day[0])}: ${day[0].name} ${day[0].epTxt}` : `24 ghante mein ${day.length} episode`,
-      day.map((s) => epLine(s, now, true)), 'Time Pakistan ka hai.', { tags: tag + ',calendar' });
+      day.length === 1 ? `${whenWord(day[0].at, now)} ${clockOf(day[0])}: ${day[0].name} ${day[0].epTxt}` : `${day.length} episodes in the next 24 hours`,
+      day.map((s) => epLine(s, now, true)), 'All times are Pakistan time (PKT).', { tags: tag + ',calendar' });
     if (ok) { for (const s of day) sent['d_' + s.key] = now; c.day = day.length; }
   }
 
@@ -130,9 +129,9 @@ async function episodeAlerts(N, list, sent, now, o) {
     const mins = late ? Math.max(1, Math.round((at - now) / MIN)) : o.preMin;
     const naye = eps.filter((s) => s.isNew).length;
     const title = eps.length === 1
-      ? `${mins} min mein: ${eps[0].name} ${eps[0].epTxt}${eps[0].isNew ? ' (NAYI)' : ''}`
-      : `${mins} min mein: ${eps.length} episode${naye ? ', ' + naye + ' nayi anime' : ''}`;
-    const ok = await N.notifyList(title, eps.map((s) => epLine(s, now, false)), `Release: ${pkClock(at)} (Pakistan time)`,
+      ? `In ${mins} min: ${eps[0].name} ${eps[0].epTxt}${eps[0].isNew ? ' (NEW)' : ''}`
+      : `In ${mins} min: ${eps.length} episodes${naye ? ', ' + naye + ' new anime' : ''}`;
+    const ok = await N.notifyList(title, eps.map((s) => epLine(s, now, false)), `Release: ${pkClock(at)} PKT`,
       { tags: tag + ',alarm_clock', priority: 'high', delay: late ? 0 : fireAt });
     if (ok) { for (const s of eps) sent['a_' + s.key] = now; c.hour += eps.length; }
   }
@@ -143,7 +142,7 @@ async function episodeAlerts(N, list, sent, now, o) {
     for (const s of rel) sent['r_' + s.key] = now;
   } else if (rel.length) {
     const ok = await N.notifyList(
-      rel.length === 1 ? `Release ho gaya: ${rel[0].name} ${rel[0].epTxt}` : `${rel.length} episode release ho gaye`,
+      rel.length === 1 ? `Released: ${rel[0].name} ${rel[0].epTxt}` : `${rel.length} episodes released`,
       rel.map((s) => epLine(s, now, false)), o.releaseFooter || '', { tags: tag + ',white_check_mark', priority: 'high' });
     if (ok) { for (const s of rel) sent['r_' + s.key] = now; c.rel = rel.length; }
   }
@@ -156,10 +155,10 @@ async function weeklyLaunches(N, launches, st, now, hour, what) {
   if (pkHour(now) < hour || st.launchDay === pkDay(now)) return false;
   const l = [...launches].sort((a, b) => a.at - b.at);
   const ok = l.length
-    ? await N.notifyList(`Is hafte ${l.length} ${what} launch`,
+    ? await N.notifyList(`${l.length} ${what} launching this week`,
         l.map((s) => `• ${pkDate(s.at)}, ${s.clockTxt || pkClock(s.at)} | ${s.name}${s.info ? ' (' + s.info + ')' : ''}${s.plat ? ' (' + s.plat + ')' : ''}${s.star || ''}`),
-        'Agle 7 din ki list. Time Pakistan ka hai.', { tags: 'calendar,sparkles' })
-    : await N.notify(`Is hafte koi ${what} launch nahi`, 'Agle 7 din mein koi nayi launch nahi mili.', { tags: 'calendar', priority: 'low' });
+        'Next 7 days. All times are Pakistan time (PKT).', { tags: 'calendar,sparkles' })
+    : await N.notify(`No ${what} launching this week`, 'Nothing new found for the next 7 days.', { tags: 'calendar', priority: 'low' });
   if (ok) st.launchDay = pkDay(now);
   return ok;
 }
