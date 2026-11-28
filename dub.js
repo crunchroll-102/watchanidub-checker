@@ -31,7 +31,7 @@ function isoWeek(ms) {
 async function asGet(url) {
   for (let t = 1; t <= 3; t++) {
     const r = await fetch(url, { headers: { Authorization: 'Bearer ' + AS_TOKEN, Accept: 'application/json', 'User-Agent': 'watchanidubs-alerts' } });
-    if (r.status === 401 || r.status === 403) throw new Error(`AnimeSchedule token ghalat ya band hai (HTTP ${r.status})`);
+    if (r.status === 401 || r.status === 403) throw new Error(`AnimeSchedule token is wrong or expired (HTTP ${r.status})`);
     if (r.status === 429) { await sleep(30000); continue; }
     if (!r.ok) { if (t === 3) throw new Error('AnimeSchedule HTTP ' + r.status); await sleep(5000); continue; }
     return r.json();
@@ -80,7 +80,7 @@ async function main() {
 
   if (!AS_TOKEN) {
     if (!st.noTokenWarned || FORCE) {
-      const ok = await N.notify('English dub alerts band hain', 'GitHub Secret ANIMESCHEDULE_TOKEN nahi mila. animeschedule.net par free account bana kar API token lo aur secret mein daalo.', { tags: 'warning' });
+      const ok = await N.notify('English dub alerts are OFF', 'GitHub Secret ANIMESCHEDULE_TOKEN is missing. Create a free account on animeschedule.net, get an API token and add it as a secret.', { tags: 'warning' });
       if (ok) { st.noTokenWarned = 1; await R.update({ state: st }); }
     }
     console.error('ANIMESCHEDULE_TOKEN missing');
@@ -97,23 +97,23 @@ async function main() {
 
   const c = await L.episodeAlerts(N, list, sent, now, {
     quiet: firstV4, preMin: PRE_MIN, aheadH: SCHEDULE_AHEAD_H, releaseH: RELEASE_WINDOW_H, tag: 'microphone',
-    releaseFooter: 'Platform par aane mein kabhi 5-30 min lag jate hain.'
+    releaseFooter: 'It can take 5-30 min to show up on the platform.'
   });
 
   // Roz ek dafa: agle 7 din mein shuru hone wale naye dubs
   const launches = uniqBy(all.filter((s) => s.isNew && s.at > now && s.at - now <= 7 * DAY), (s) => s.route)
     .map((s) => ({ at: s.at, name: s.name, plat: s.plat, info: s.epTxt }));
-  await L.weeklyLaunches(N, launches, st, now, DIGEST_HOUR, 'naye English dub');
+  await L.weeklyLaunches(N, launches, st, now, DIGEST_HOUR, 'new English dubs');
 
   if (firstV4 || topicChanged) {
     const next24 = list.filter((s) => s.at > now && s.at - now <= DAY).length;
-    const ok = await N.notify('English DUB alerts is topic par chalu (v4)',
-      `Agle 24 ghante mein ${next24} dub episode.\n• 1 din pehle: har episode\n• ${PRE_MIN} min pehle: har episode\n• Release par: alert\n• Roz raat ${DIGEST_HOUR > 12 ? DIGEST_HOUR - 12 : DIGEST_HOUR} baje: is hafte ke naye dubs\n\nDelete fix: ${N.cacheOff ? 'ON' : 'OFF'}`,
+    const ok = await N.notify('English DUB alerts are now active',
+      `Next 24 hours: ${next24} dub episodes.\n• 1 day before: every episode\n• ${PRE_MIN} min before: every episode\n• On release: alert\n• Daily at ${DIGEST_HOUR > 12 ? DIGEST_HOUR - 12 : DIGEST_HOUR} PM: new dubs launching this week`,
       { tags: 'white_check_mark' });
     if (ok) { st.v4 = now; st.topicH = topicH; }
   } else if (FORCE) {
-    await N.notify('Manual check: DUB system chal raha hai',
-      `Agle 24 ghante mein ${list.filter((s) => s.at > now && s.at - now <= DAY).length} dub episode.\nIs run mein bheje: 1 din pehle ${c.day}, 1 ghanta pehle ${c.hour}, release ${c.rel}.`,
+    await N.notify('Manual check: DUB system is running',
+      `Next 24 hours: ${list.filter((s) => s.at > now && s.at - now <= DAY).length} dub episodes.\nSent this run: 1 day before ${c.day}, 1 hour before ${c.hour}, released ${c.rel}.`,
       { tags: 'mag', priority: 'low' });
   }
 
@@ -129,9 +129,9 @@ main().then(() => process.exit(0)).catch(async (e) => {
     const R = L.firebase().ref('dub/state');
     const st = (await R.get()).val() || {};
     if (st.errDay !== L.pkDay(Date.now())) {           // din mein ek dafa
-      const ok = await N.notify('DUB alerts mein masla', String(e.message || e), { tags: 'x', priority: 'high' });
+      const ok = await N.notify('DUB alerts problem', String(e.message || e), { tags: 'x', priority: 'high' });
       if (ok) await R.update({ errDay: L.pkDay(Date.now()) });
     }
-  } catch (e2) { await N.notify('DUB alerts FAIL hue', String(e.message || e), { tags: 'x', priority: 'high' }); }
+  } catch (e2) { await N.notify('DUB alerts FAILED', String(e.message || e), { tags: 'x', priority: 'high' }); }
   process.exit(1);
 });
