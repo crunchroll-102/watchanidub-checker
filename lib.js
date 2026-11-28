@@ -156,7 +156,7 @@ async function weeklyLaunches(N, launches, st, now, hour, what) {
   const l = [...launches].sort((a, b) => a.at - b.at);
   const ok = l.length
     ? await N.notifyList(`${l.length} ${what} launching this week`,
-        l.map((s) => `• ${pkDate(s.at)}, ${s.clockTxt || pkClock(s.at)} | ${s.name}${s.info ? ' (' + s.info + ')' : ''}${s.plat ? ' (' + s.plat + ')' : ''}${s.star || ''}`),
+        l.map((s) => `• ${pkDate(s.at)}${s.clockTxt === 'date' ? '' : ', ' + (s.clockTxt || pkClock(s.at))} | ${s.name}${s.info ? ' (' + s.info + ')' : ''}${s.plat ? ' (' + s.plat + ')' : ''}${s.star || ''}`),
         'Next 7 days. All times are Pakistan time (PKT).', { tags: 'calendar,sparkles' })
     : await N.notify(`No ${what} launching this week`, 'Nothing new found for the next 7 days.', { tags: 'calendar', priority: 'low' });
   if (ok) st.launchDay = pkDay(now);
