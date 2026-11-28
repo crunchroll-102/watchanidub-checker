@@ -1,14 +1,15 @@
 // ================================================================
-//  Watchanidubs — Video Link Checker (v3, multi-time)
+//  Watchanidubs — Video Link Checker (v4)
+//  Topic: GitHub Secret NTFY_TOPIC (watchani-dubs). Is topic par SIRF
+//  aapki site ke links ki reports jaati hain, aur kuch nahi.
 //  - Theme ke "ms-data" JSON se har episode ke har server ka link
-//    nikalta hai (Season / Episode / Language / Server ke sath)
 //  - Har link kholta hai, deleted video pakadta hai
-//  - Dead link ko Firebase "rep/" me usi format me likhta hai jo
-//    Studio > Link Health me dikhta hai (Fix link button ke sath)
-//  - Naya dead link milte hi ntfy alert, aur har START_HOURS slot par
-//    ek report (sab theek ho tab bhi)
+//  - Dead link Firebase "rep/" mein (Studio > Link Health)
+//  - Naya dead link milte hi alert + har START_HOURS slot par report
+//  v4: ntfy lib.js se (token + delete fix NTFY_CACHE=no)
 // ================================================================
 const admin = require('firebase-admin');
+const L = require('./lib');
 
 // ---------------- SETTINGS ----------------
 const DEAD_WORDS = [
@@ -31,14 +32,13 @@ const TIMEOUT_MS = 20000;
 
 const ENV = process.env;
 const BLOG_URL = (ENV.BLOG_URL || '').trim().replace(/\/+$/, '');
-const NTFY_TOPIC = (ENV.NTFY_TOPIC || '').trim();
+const N = L.makeNtfy('NTFY_TOPIC', '', 'bell');
 const TEST_URL = (ENV.TEST_URL || '').trim();
-const FORCE = (ENV.FORCE || '') === 'true';            // manual run: abhi dobara poora check
+const FORCE = (ENV.FORCE || '') === 'true';
 const RUN_MINUTES = parseInt(ENV.RUN_MINUTES || '40', 10);
-// Pakistan time ke ghante jin par check shuru ho, e.g. '0,9,15,20'
 const START_HOURS = String(ENV.START_HOURS || ENV.START_HOUR || '9')
   .split(',').map((x) => parseInt(x, 10)).filter((n) => n >= 0 && n < 24).sort((a, b) => a - b);
-const TZ_HOURS = 5;                                     // Pakistan UTC+5
+const TZ_HOURS = 5;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
 const T0 = Date.now();
@@ -47,12 +47,10 @@ const pkNow = () => new Date(Date.now() + TZ_HOURS * 3600e3);
 const pkDate = () => pkNow().toISOString().slice(0, 10);
 const pkHour = () => pkNow().getUTCHours();
 
-// abhi kaun sa time slot chal raha hai, e.g. "2026-11-27@15"
 function currentSlot() {
   const h = pkHour();
   const past = START_HOURS.filter((x) => x <= h);
   if (past.length) return pkDate() + '@' + past[past.length - 1];
-  // aaj ka pehla slot abhi nahi aaya -> kal ka aakhri slot
   const y = new Date(pkNow().getTime() - 86400e3).toISOString().slice(0, 10);
   return y + '@' + START_HOURS[START_HOURS.length - 1];
 }
@@ -72,7 +70,6 @@ function decodeEntities(s) {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 }
 
-// theme ka msJson(): post ke text se {"v"... } wala JSON nikalo
 function msJson(html) {
   let t = decodeEntities(String(html || '').replace(/<[^>]*>/g, ''));
   t = t.replace(/[\u00a0\u200b\u2028\u2029]/g, ' ');
@@ -83,14 +80,13 @@ function msJson(html) {
   try { return JSON.parse(c.replace(/[\u201c\u201d]/g, '"')); } catch (e) { return null; }
 }
 
-// ek post se saare episode-server links
 function linksFromPost(entry) {
   const title = (entry.title && entry.title.$t) || '';
   const html = (entry.content && entry.content.$t) || '';
   const alt = (entry.link || []).find((l) => l.rel === 'alternate');
   const post = alt ? alt.href : BLOG_URL;
   const j = msJson(html);
-  if (!j || j.k || !title) return { id: null, items: [] };   // site / bg / block / page posts skip
+  if (!j || j.k || !title) return { id: null, items: [] };
   const id = j.id || slug(title);
   const movie = j.t === 'Movie';
   const items = [];
@@ -98,7 +94,7 @@ function linksFromPost(entry) {
     const season = sClean(sk) || '1';
     (j.s[sk] || []).forEach((sv, i) => {
       (sv || []).forEach((x) => {
-        if (!x || x[4]) return;                // "Off" server skip
+        if (!x || x[4]) return;
         const u = String(x[1] || '').trim();
         if (!okUrl(u)) return;
         items.push({
@@ -126,7 +122,7 @@ async function checkUrl(url) {
     if (res.status === 404 || res.status === 410) return { state: 'dead', reason: 'HTTP ' + res.status };
     if (res.status >= 400) return { state: 'unknown', reason: 'HTTP ' + res.status };
     const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (/video|mpegurl|octet-stream/.test(ct)) {           // direct mp4/m3u8: poori file download na karo
+    if (/video|mpegurl|octet-stream/.test(ct)) {
       try { await res.body.cancel(); } catch (e) {}
       return { state: 'ok', reason: 'direct video' };
     }
@@ -151,14 +147,7 @@ async function fetchFeedPage(startIndex) {
   }
 }
 
-async function notify(title, body, opts = {}) {
-  if (!NTFY_TOPIC) return;
-  const msg = body.length > 3500 ? body.slice(0, 3450) + '\n... aur bhi hain (Studio > Link Health dekhein)' : body;
-  const q = '?title=' + encodeURIComponent(title) + '&tags=' + encodeURIComponent(opts.tags || 'bell') +
-            '&priority=' + (opts.priority || 'default') + (opts.click ? '&click=' + encodeURIComponent(opts.click) : '');
-  try { const r = await fetch('https://ntfy.sh/' + NTFY_TOPIC + q, { method: 'POST', body: msg }); console.log('ntfy', r.status); }
-  catch (e) { console.log('ntfy error:', e.message); }
-}
+const notify = (title, body, opts) => N.notify(title, body, opts);
 
 async function main() {
   if (TEST_URL) {
@@ -167,6 +156,7 @@ async function main() {
     return;
   }
   if (!BLOG_URL) throw new Error('BLOG_URL secret missing');
+  L.requireTopic(N);
   admin.initializeApp({
     credential: admin.credential.cert(JSON.parse(ENV.FIREBASE_SERVICE_ACCOUNT)),
     databaseURL: ENV.FIREBASE_DB_URL
@@ -181,7 +171,6 @@ async function main() {
   let cursor = st.cursor || 1;
   console.log('Times (PK):', START_HOURS.join(', '), '| abhi ka slot:', slot);
 
-  // ---- naya cycle shuru karna hai ya nahi ----
   if (cursor === 1) {
     if (!FORCE && st.lastDoneSlot === slot) { console.log('Is time slot ka check ho chuka hai. Agle time par.'); return; }
     st = { cursor: 1, cycleStart: Date.now(), cycleDate: today, cycleSlot: slot,
@@ -191,7 +180,7 @@ async function main() {
   }
   const S = st.stats;
   const deadMap = (await LC.child('dead').get()).val() || {};
-  const results = new Map();               // same URL ek hi baar check ho
+  const results = new Map();
   const newlyDead = [], fixedList = [];
   const deadline = T0 + RUN_MINUTES * 60e3;
   let wrapped = false, total = 0;
@@ -199,7 +188,7 @@ async function main() {
   const checkCached = async (u) => {
     if (!results.has(u)) results.set(u, (async () => {
       let r = await checkUrl(u);
-      if (r.state === 'dead') { await sleep(10000); r = await checkUrl(u); }   // double check
+      if (r.state === 'dead') { await sleep(10000); r = await checkUrl(u); }
       return r;
     })());
     return results.get(u);
@@ -249,17 +238,15 @@ async function main() {
             console.log('UNKNOWN |', label(it), '|', r.reason, '|', it.u);
           }
         }
-        // post me link badal diya gaya ho to purana dead record hatao
         if (P.id) for (const k of Object.keys(deadMap)) if (deadMap[k].a === P.id && !cur.has(k)) await clearDead(k, true);
         S.posts++;
       }
     };
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-    // workers posts ko order me uthate hain; stopAt se pehle wali sab poori ho chuki
     cursor += Math.min(stopAt, posts.length);
     if (stopAt >= posts.length && page.entries.length < FEED_PAGE_SIZE) { wrapped = true; break; }
-    if (stopAt < posts.length) break;      // waqt khatam
+    if (stopAt < posts.length) break;
   }
   S.fixed += fixedList.length;
 
@@ -289,7 +276,6 @@ async function main() {
     st.lastDoneSlot = slot; st.lastDoneDate = today; st.cursor = 1;
   } else {
     st.cursor = cursor;
-    // bohot bara site: cycle 1 din se lamba chal raha ho to roz progress bhejo
     if (Date.now() - st.cycleStart > 20 * 3600e3 && st.lastProgress !== today) {
       await notify('Report: check abhi jari hai',
         `${S.posts} of ~${total} posts check ho chuki · ${S.links} links\nDead: ${deadNow.length} · Check nahi ho sake: ${S.unknown}`, { tags: 'hourglass' });
