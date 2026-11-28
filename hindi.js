@@ -204,7 +204,7 @@ async function collect(R, titles, seen, now, days) {
       if (stat[S.name].fail >= 3 && !stat[S.name].ok) continue;
       try {
         const xml = await getText(S.url(q, hi, Math.max(days, 1)), hi ? 'hi-IN,hi;q=0.9,en;q=0.8' : '');
-        if (!/<rss|<channel/i.test(xml)) throw new Error('RSS nahi mila');
+        if (!/<rss|<channel/i.test(xml)) throw new Error('not an RSS feed');
         for (const it of parseRss(xml)) {
           if (it.src && it.title.endsWith(' - ' + it.src)) it.title = it.title.slice(0, -(it.src.length + 3));
           const c = classify(it.title, titles);
@@ -230,7 +230,7 @@ async function collect(R, titles, seen, now, days) {
 
   // 3) YouTube channels
   for (const c of await youtubeIds(R)) {
-    if (!c.id) { stat['YT ' + c.name] = { fail: 1, err: 'channel nahi mila, handle check karo' }; continue; }
+    if (!c.id) { stat['YT ' + c.name] = { fail: 1, err: 'channel not found, check handle' }; continue; }
     try {
       const xml = await getText('https://www.youtube.com/feeds/videos.xml?channel_id=' + c.id);
       for (const it of parseAtom(xml)) {
@@ -306,7 +306,7 @@ function base(sh) {
 function episodesOf(key, sh, from, to) {
   const b = base(sh); if (!b) return [];
   const every = int(sh.every, 7), first = int(sh.first_ep, 1) || 1, last = int(sh.last_ep, 0);
-  const common = { name: sh.anime, plat: sh.platform || '', noHour: !b.known, clockTxt: b.known ? '' : 'time pata nahi' };
+  const common = { name: sh.anime, plat: sh.platform || '', noHour: !b.known, clockTxt: b.known ? '' : 'time TBA' };
   if (every <= 0) {
     if (b.at < from || b.at > to) return [];
     return [{ ...common, key: `${key}_${first}`, at: b.at, epTxt: last > first ? `EP ${first}-${last}` : `EP ${first}`, isNew: first === 1, last: false }];
@@ -333,8 +333,8 @@ function showEnded(sh, now) {
 
 const showLine = (s) => {
   const b = base(s);
-  const freq = int(s.every, 7) === 1 ? 'roz' : int(s.every, 7) === 7 ? 'har hafte' : int(s.every, 7) <= 0 ? 'saare episode ek saath' : `har ${s.every} din`;
-  return `• ${s.anime}${s.platform ? ' (' + s.platform + ')' : ''}: ${pkDate(b.at)} se, ${freq}` +
+  const freq = int(s.every, 7) === 1 ? 'daily' : int(s.every, 7) === 7 ? 'weekly' : int(s.every, 7) <= 0 ? 'all episodes at once' : `every ${s.every} days`;
+  return `• ${s.anime}${s.platform ? ' (' + s.platform + ')' : ''}: from ${pkDate(b.at)}, ${freq}` +
          `${b.known ? ', ' + pkClock(b.at) : ''}${int(s.last_ep, 0) ? ', EP ' + (int(s.first_ep, 1) || 1) + '-' + s.last_ep : ''}`;
 };
 
@@ -360,9 +360,9 @@ async function main() {
     const line = (it) => `• ${it.anime ? '[' + it.anime + '] ' : ''}${it.title}${it.src ? ' (' + it.src + ')' : ''}\n  ${it.link}`;
     const news = fresh.filter((x) => x.kind === 'news'), vids = fresh.filter((x) => x.kind === 'video');
     if (!firstRun) {
-      if (news.length) await N.notifyList(news.length === 1 ? `Khabar${news[0].anime ? ': ' + news[0].anime : ''}` : `${news.length} nayi Hindi dub khabrein`,
+      if (news.length) await N.notifyList(news.length === 1 ? `News${news[0].anime ? ': ' + news[0].anime : ''}` : `${news.length} new Hindi dub news`,
         news.slice(0, 15).map(line), '', { tags: 'flag-in,loudspeaker', click: news[0].link });
-      if (vids.length) await N.notifyList(vids.length === 1 ? `YouTube: ${vids[0].src}` : `${vids.length} naye Hindi videos (YouTube)`,
+      if (vids.length) await N.notifyList(vids.length === 1 ? `YouTube: ${vids[0].src}` : `${vids.length} new Hindi videos (YouTube)`,
         vids.slice(0, 15).map(line), '', { tags: 'flag-in,tv', click: vids[0].link });
     }
 
@@ -380,9 +380,9 @@ async function main() {
     }
     if (changed.length) {
       await R.child('shows').set(auto);
-      if (!firstRun) await N.notifyList(`Schedule mein ${changed.length} Hindi dub add / update`,
+      if (!firstRun) await N.notifyList(`${changed.length} Hindi dub${changed.length > 1 ? 's' : ''} added / updated in schedule`,
         changed.map((s) => (s.update ? '(update) ' : '') + showLine(s).slice(2)).map((x) => '• ' + x),
-        'AI ne khabar se nikala. Ghalat ho to hindi-schedule.json mein theek karo.', { tags: 'flag-in,calendar' });
+        'Found by AI from the news. If wrong, fix it in hindi-schedule.json.', { tags: 'flag-in,calendar' });
     }
 
     for (const k of Object.keys(seen)) if (now - seen[k] > 60 * DAY) delete seen[k];
@@ -420,7 +420,7 @@ async function main() {
 
   const c = await L.episodeAlerts(N, eps.filter((s) => s.at <= now + 26 * HOUR), sent, now, {
     quiet: firstRun, preMin: PRE_MIN, aheadH: 3, releaseH: 6, tag: 'flag-in',
-    releaseFooter: 'Platform par check karo. Kabhi thodi der lag jati hai.'
+    releaseFooter: 'Check the platform. It can take a little while.'
   });
 
   // ---------- C) Roz raat report ----------
@@ -428,22 +428,21 @@ async function main() {
     const week = eps.filter((s) => s.at > now && s.at - now <= 7 * DAY);
     const launches = week.filter((s) => s.isNew);
     const lines = [];
-    if (launches.length) { lines.push(`🆕 NAYI LAUNCH (${launches.length}):`); for (const s of launches) lines.push(L.epLine(s, now, true)); lines.push(''); }
-    if (week.length) { lines.push(`📺 IS HAFTE KE EPISODES (${week.length}):`); for (const s of week) lines.push(L.epLine(s, now, true)); lines.push(''); }
-    lines.push(`Aaj: ${st.cNews || 0} khabrein, ${st.cVids || 0} YouTube videos, ${st.cAdded || 0} schedule mein add.`);
-    if (!AI_KEY) lines.push('AI band hai (ANTHROPIC_API_KEY nahi). Schedule sirf hindi-schedule.json se.');
-    const ok = await N.notifyList(week.length ? `Is hafte ${week.length} Hindi dub episode` : 'Is hafte schedule mein koi Hindi dub episode nahi',
-      lines, 'Time Pakistan ka hai.', { tags: 'flag-in,bar_chart', priority: 'low' });
+    if (launches.length) { lines.push(`🆕 NEW LAUNCHES (${launches.length}):`); for (const s of launches) lines.push(L.epLine(s, now, true)); lines.push(''); }
+    if (week.length) { lines.push(`📺 EPISODES THIS WEEK (${week.length}):`); for (const s of week) lines.push(L.epLine(s, now, true)); lines.push(''); }
+    lines.push(`Today: ${st.cNews || 0} news, ${st.cVids || 0} YouTube videos, ${st.cAdded || 0} added to schedule.`);
+    if (!AI_KEY) lines.push('AI is off (no ANTHROPIC_API_KEY). Schedule comes only from hindi-schedule.json.');
+    const ok = await N.notifyList(week.length ? `${week.length} Hindi dub episodes this week` : 'No Hindi dub episodes scheduled this week',
+      lines, 'All times are Pakistan time (PKT).', { tags: 'flag-in,bar_chart', priority: 'low' });
     if (ok) { st.reportDay = pkDay(now); st.cNews = 0; st.cVids = 0; st.cAdded = 0; }
   }
 
   // ---------- Status (pehli run / manual) ----------
   if (firstRun || FORCE) {
-    const body = (firstRun ? 'Hindi system chalu.\n' : 'Manual check.\n') +
-      `• Schedule mein ${Object.keys(shows).length} anime, agle 7 din mein ${eps.filter((s) => s.at > now && s.at - now <= 7 * DAY).length} episode\n` +
-      `• AI: ${AI_KEY ? 'ON' : 'OFF (ANTHROPIC_API_KEY secret daalo)'}\n• Delete fix: ${N.cacheOff ? 'ON' : 'OFF'}\n\nSOURCES:\n${st.statTxt || ''}` +
-      (st.firstRecent && st.firstRecent.length ? `\n\nTAAZA KHABREIN:\n${st.firstRecent.join('\n')}` : '');
-    const ok = await N.notify(firstRun ? 'Hindi dub alerts chalu (v5)' : 'Manual check: HINDI system', body, { tags: 'white_check_mark' });
+    const body = `• Schedule: ${Object.keys(shows).length} anime, ${eps.filter((s) => s.at > now && s.at - now <= 7 * DAY).length} episodes in the next 7 days\n` +
+      `• AI: ${AI_KEY ? 'ON' : 'OFF (add ANTHROPIC_API_KEY secret)'}\n\nSOURCES:\n${st.statTxt || ''}` +
+      (st.firstRecent && st.firstRecent.length ? `\n\nLATEST NEWS:\n${st.firstRecent.join('\n')}` : '');
+    const ok = await N.notify(firstRun ? 'Hindi dub alerts are now active' : 'Manual check: HINDI system is running', body, { tags: 'white_check_mark' });
     if (ok && firstRun) st.verH = verH;
     delete st.firstRecent;
   }
@@ -456,7 +455,7 @@ async function main() {
 
 if (require.main === module) main().then(() => process.exit(0)).catch(async (e) => {
   console.error(e);
-  await N.notify('Hindi alerts FAIL hue', String(e.message || e), { tags: 'x', priority: 'high' });
+  await N.notify('Hindi alerts FAILED', String(e.message || e), { tags: 'x', priority: 'high' });
   process.exit(1);
 });
 
