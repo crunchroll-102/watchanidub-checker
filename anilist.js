@@ -100,7 +100,7 @@ async function main() {
 
   const c = await L.episodeAlerts(N, list, sent, now, {
     quiet: firstV4, preMin: PRE_MIN, aheadH: SCHEDULE_AHEAD_H, releaseH: RELEASE_WINDOW_H, tag: 'tv',
-    releaseFooter: 'Japan mein air ho gaya. Sub thodi der mein aa jana chahiye.'
+    releaseFooter: 'Aired in Japan. Subs should be up shortly.'
   });
 
   // Roz ek dafa: agle 7 din ki nayi anime
@@ -110,19 +110,19 @@ async function main() {
       await L.weeklyLaunches(N, wk.map((s) => ({
         at: s.at, name: s.name, plat: s.plat, star: star(s),
         info: `${FMT[s.fmt] || s.fmt}${s.total ? ', ' + s.total + ' ep' : ''}`
-      })), st, now, DIGEST_HOUR, 'nayi anime');
+      })), st, now, DIGEST_HOUR, 'new anime');
     } catch (e) { console.log('Launch list error:', e.message); }
   }
 
   if (firstV4 || topicChanged) {
     const next24 = list.filter((s) => s.at > now && s.at - now <= DAY).length;
-    const ok = await N.notify('SUB alerts is topic par chalu (v4)',
-      `Agle 24 ghante mein ${next24} episode.\n• 1 din pehle: har episode\n• ${PRE_MIN} min pehle: har episode\n• Release par: alert\n• Roz raat ${DIGEST_HOUR > 12 ? DIGEST_HOUR - 12 : DIGEST_HOUR} baje: is hafte ki nayi anime\n\nDelete fix: ${N.cacheOff ? 'ON (delete kiya message wapas nahi aayega)' : 'OFF'}`,
+    const ok = await N.notify('SUB alerts are now active',
+      `Next 24 hours: ${next24} episodes.\n• 1 day before: every episode\n• ${PRE_MIN} min before: every episode\n• On release: alert\n• Daily at ${DIGEST_HOUR > 12 ? DIGEST_HOUR - 12 : DIGEST_HOUR} PM: new anime launching this week`,
       { tags: 'white_check_mark' });
     if (ok) { st.v4 = now; st.topicH = topicH; }
   } else if (FORCE) {
-    await N.notify('Manual check: SUB system chal raha hai',
-      `Agle 24 ghante mein ${list.filter((s) => s.at > now && s.at - now <= DAY).length} episode.\nIs run mein bheje: 1 din pehle ${c.day}, 1 ghanta pehle ${c.hour}, release ${c.rel}.`,
+    await N.notify('Manual check: SUB system is running',
+      `Next 24 hours: ${list.filter((s) => s.at > now && s.at - now <= DAY).length} episodes.\nSent this run: 1 day before ${c.day}, 1 hour before ${c.hour}, released ${c.rel}.`,
       { tags: 'mag', priority: 'low' });
   }
 
@@ -134,6 +134,6 @@ async function main() {
 
 main().then(() => process.exit(0)).catch(async (e) => {
   console.error(e);
-  await N.notify('SUB alerts FAIL hue', String(e.message || e), { tags: 'x', priority: 'high' });
+  await N.notify('SUB alerts FAILED', String(e.message || e), { tags: 'x', priority: 'high' });
   process.exit(1);
 });
