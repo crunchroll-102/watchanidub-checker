@@ -1,14 +1,39 @@
 {
-  "_note": "Where Hindi dub news comes from. For YouTube, 'channel_id' (starts with UC) is the most reliable. 'handle' is the @name from the channel link. mode: all = every video, hindi = videos with Hindi in title/description, announce = Hindi + trailer/release/date, anime = Hindi + a known anime name.",
+  "_note": "Where Hindi dub news comes from. All YouTube channels are on 'announce': only Hindi trailers / announcements / new anime, no episode 2+ uploads. For YouTube, 'channel_id' (starts with UC) is the most reliable.",
   "youtube": [
-    { "name": "Crunchyroll India", "handle": "@CrunchyrollIndia", "mode": "announce" },
-    { "name": "Muse India", "channel_id": "UCYYhAzgWuxPauRXdPpLAX3Q", "handle": "@museindiachannel", "mode": "hindi" },
-    { "name": "Muse Hindi Dub", "handle": "@MuseHindiDub", "mode": "all" },
-    { "name": "Netflix India", "channel_id": "UCZSNzBgFub_WWil6TOTYwAg", "handle": "@netflixindiaofficial", "mode": "anime" },
-    { "name": "Sony YAY", "handle": "@SonyYAY", "mode": "anime" }
+    {
+      "name": "Crunchyroll India",
+      "handle": "@CrunchyrollIndia",
+      "mode": "announce"
+    },
+    {
+      "name": "Muse India",
+      "channel_id": "UCYYhAzgWuxPauRXdPpLAX3Q",
+      "handle": "@museindiachannel",
+      "mode": "announce"
+    },
+    {
+      "name": "Muse Hindi Dub",
+      "handle": "@MuseHindiDub",
+      "mode": "announce"
+    },
+    {
+      "name": "Netflix India",
+      "channel_id": "UCZSNzBgFub_WWil6TOTYwAg",
+      "handle": "@netflixindiaofficial",
+      "mode": "announce"
+    },
+    {
+      "name": "Sony YAY",
+      "handle": "@SonyYAY",
+      "mode": "announce"
+    }
   ],
   "rss": [
-    { "name": "Anime News Network", "url": "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=w" }
+    {
+      "name": "Anime News Network",
+      "url": "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=w"
+    }
   ],
   "queries": [
     "\"Hindi dub\" anime",
@@ -19,6 +44,9 @@
     "Netflix anime Hindi dub",
     "anime Hindi dub release date",
     "Sony YAY anime",
+    "anime movie Hindi dub",
+    "anime film Hindi release India",
+    "Crunchyroll anime movie India theatres Hindi",
     "एनीमे हिंदी डब",
     "हिंदी डब एनीमे रिलीज"
   ]
