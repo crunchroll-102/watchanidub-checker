@@ -19,15 +19,23 @@ const L = require('./lib');
 const { ENV, int, MIN, HOUR, DAY, sleep, pkDay, pkHour, pkDate, pkClock, hash36, slug } = L;
 
 const N = L.makeNtfy('NTFY_TOPIC_HINDI', '[HINDI] ', 'flag-in');
-const AI_KEY = (ENV.ANTHROPIC_API_KEY || '').trim();
-const AI_MODEL = (ENV.HINDI_AI_MODEL || 'claude-haiku-5-5').trim();
-const AI_MAX = int(ENV.HINDI_AI_MAX, 10);            // ek run mein max kitni khabrein AI ko
+// AI: (1) Claude (ANTHROPIC_API_KEY, paid)  ya  (2) GitHub Models (FREE, GitHub ka apna token)
+const CLAUDE_KEY = (ENV.ANTHROPIC_API_KEY || '').trim();
+const GH_TOKEN = (ENV.USE_GITHUB_MODELS || '') === 'true' ? (ENV.GITHUB_TOKEN || '').trim() : '';
+const AI_KEY = CLAUDE_KEY || GH_TOKEN;
+const AI_NAME = CLAUDE_KEY ? 'Claude' : GH_TOKEN ? 'GitHub Models (free)' : '';
+const AI_MODEL = (ENV.HINDI_AI_MODEL || (CLAUDE_KEY ? 'claude-haiku-5-5' : 'openai/gpt-4.1-mini')).trim();
+const AI_MAX = int(ENV.HINDI_AI_MAX, 20);            // ghante wali run: max kitni nayi khabrein AI ko
+const AI_DAILY_MAX = int(ENV.HINDI_AI_DAILY_MAX, 120); // din ki AI requests ki hadd (free limit se neeche)
 const EVERY_MIN = int(ENV.HINDI_EVERY_MIN, 55);      // khabrein kitne minute baad dobara
 const REPORT_HOUR = int(ENV.REPORT_HOUR, 21);        // roz raat report (PK)
 const FRESH_DAYS = int(ENV.FRESH_DAYS, 3);           // sirf itne din purani khabar
-const BACKFILL_DAYS = int(ENV.BACKFILL_DAYS, 45);    // pehli run: itne din purani khabron se schedule bharo
+const BACKFILL_DAYS = int(ENV.BACKFILL_DAYS, 45);
+const AI_HOUR = int(ENV.HINDI_AI_HOUR, 0);            // AI roz kis waqt chale (PK ghanta, 0 = raat 12 baje)
+const DAILY_AI_DAYS = int(ENV.DAILY_AI_DAYS, 7);     // roz ki AI scan: pichle itne din ki khabrein    // pehli run: itne din purani khabron se schedule bharo
 const PRE_MIN = int(ENV.PRE_MIN, 60);
-const MAX_EPS = int(ENV.HINDI_MAX_EPS, 30);          // total episode pata na ho to max itne
+const MAX_EPS = int(ENV.HINDI_MAX_EPS, 30);
+const ONLY_LAUNCH = (ENV.HINDI_ONLY_LAUNCH || 'true') === 'true';   // true = sirf nayi Hindi launch ke alerts, har episode ke nahi          // total episode pata na ho to max itne
 const FORCE = (ENV.FORCE || '') === 'true';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
@@ -45,7 +53,11 @@ const QUERIES = (CFG.queries && CFG.queries.length ? CFG.queries : [
 const HINDI_RX = /hindi|हिंदी|हिन्दी/i;
 const ANIME_RX = /\banime\b|एनीमे|एनिमे|crunchyroll|animax|sony yay|muse india|\bmanga\b/i;
 const ANNOUNCE_RX = /trailer|teaser|promo|announce|coming|release|premiere|date|launch|streaming|out now|episode|ep\s?\d|season/i;
-const BLOCK_RX = /bollywood|tollywood|kollywood|mollywood|sandalwood|box office|south (indian )?(movie|film)|bhojpuri|web ?series|\bserial\b|पुष्पा|बॉलीवुड|साउथ/i;
+// Episode 2, 3, 10... wali videos skip (sirf nayi anime / trailer / announcement chahiye)
+const LATER_EP_RX = /\b(ep|episode|eps)\.?\s*#?0*([2-9]|\d{2,})\b|\bपार्ट\s*([2-9])|\bepisodes?\s*\d+\s*-\s*\d+/i;
+// Fan dub / unofficial / AI dub: kabhi nahi (sirf official Hindi dub chahiye)
+const FAN_RX = /fan[\s-]?dub|fandub|fan[\s-]?made|unofficial|\bai[\s-]?dub|ai[\s-]?voice|ai hindi|voice[\s-]?over by|dubbed by me|my (own )?dub|\bparody|abridged|funny dub|desi dub|comedy dub|फैन डब|अनऑफिशियल/i;
+const BLOCK_RX = /bollywood|tollywood|kollywood|mollywood|sandalwood|south (indian )?(movie|film)|bhojpuri|web ?series|\bserial\b|पुष्पा|बॉलीवुड|साउथ/i;
 const STOP = new Set(['another', 'monster', 'given', 'orange', 'erased', 'nana', 'gate', 'rewrite', 'akira', 'kingdom',
   'pluto', 'blood', 'angel', 'charlotte', 'overlord', 'trigun', 'chaos', 'beyond', 'hunter', 'world', 'anime']);
 const EXTRA = ['doraemon', 'shinchan', 'shin chan', 'crayon shin chan', 'ninja hattori', 'kiteretsu', 'perman',
@@ -72,7 +84,7 @@ function titleVariants(t) {
 
 // Khabar anime Hindi dub ki hai? (anime ka naam mile to woh bhi)
 function classify(text, titles, needHindi = true) {
-  if ((needHindi && !HINDI_RX.test(text)) || BLOCK_RX.test(text)) return null;
+  if ((needHindi && !HINDI_RX.test(text)) || BLOCK_RX.test(text) || FAN_RX.test(text)) return null;
   const n = ' ' + norm(text) + ' ';
   let best = '';
   for (const t of titles) if (t.length > best.length && n.includes(' ' + t + ' ')) best = t;
@@ -221,7 +233,7 @@ async function collect(R, titles, seen, now, days) {
     try {
       const xml = await getText(f.url);
       for (const it of parseRss(xml)) {
-        const c = classify(it.title + ' ' + it.desc, titles, true) || (HINDI_RX.test(it.title + ' ' + it.desc) ? { anime: '' } : null);
+        const c = classify(it.title + ' ' + it.desc, titles, true) || (HINDI_RX.test(it.title + ' ' + it.desc) && !FAN_RX.test(it.title + ' ' + it.desc) && !BLOCK_RX.test(it.title) ? { anime: '' } : null);
         if (c) add({ ...it, src: f.name }, 'news', c, f.name);
       }
       stat[f.name] = { ok: 1 };
@@ -236,9 +248,10 @@ async function collect(R, titles, seen, now, days) {
       for (const it of parseAtom(xml)) {
         const txt = it.title + ' ' + it.desc;
         let ok = null;
-        if (c.mode === 'all') ok = classify(it.title, titles, false) || { anime: '' };
+        if (FAN_RX.test(txt)) ok = null;
+        else if (c.mode === 'all') ok = classify(it.title, titles, false) || { anime: '' };
         else if (c.mode === 'hindi') ok = HINDI_RX.test(txt) ? (classify(txt, titles) || { anime: '' }) : null;
-        else if (c.mode === 'announce') ok = HINDI_RX.test(txt) && ANNOUNCE_RX.test(it.title) ? (classify(txt, titles) || { anime: '' }) : null;
+        else if (c.mode === 'announce') ok = HINDI_RX.test(txt) && ANNOUNCE_RX.test(it.title) && !LATER_EP_RX.test(it.title) ? (classify(txt, titles) || { anime: '' }) : null;
         else ok = classify(txt, titles);                       // 'anime'
         if (ok) add({ ...it, src: c.name, mode: c.mode }, 'video', ok, c.name);
       }
@@ -252,37 +265,51 @@ async function collect(R, titles, seen, now, days) {
 const statTxt = (stat) => Object.entries(stat).map(([k, v]) => `${v.ok ? '✅' : '❌'} ${k}${v.err ? ' (' + v.err + ')' : ''}`).join('\n');
 
 // ------------------------- AI: khabar se schedule -------------------------
-async function aiExtract(items, now) {
+async function aiExtract(items, now, st) {
   if (!AI_KEY || !items.length) return [];
   const out = [];
+  const today = pkDay(now);
+  if (st.aiCallsDay !== today) { st.aiCallsDay = today; st.aiCalls = 0; }
   for (let i = 0; i < items.length; i += 10) {
+    if (st.aiCalls >= AI_DAILY_MAX || st.aiBlockedDay === today) { console.log('AI: aaj ki hadd poori, baqi kal'); break; }
+    st.aiCalls++;
     const part = items.slice(i, i + 10);
     const txt = part.map((it, k) => `#${k}\nTITLE: ${it.title}\nTEXT: ${it.desc || ''}\nPUBLISHED: ${it.date ? new Date(it.date).toISOString().slice(0, 10) : '?'}\nSOURCE: ${it.src || ''}`).join('\n\n');
     const prompt = `Today is ${pkDay(now)}. Below are news items / video titles about anime.
-Extract ONLY confirmed HINDI DUB releases of anime that give a start date (or a clear day like "today", "this Friday" relative to the published date).
-Ignore Tamil/Telugu-only dubs, English dubs, rumors, Indian live-action films and cartoons that are not anime.
+Extract ONLY confirmed HINDI DUB releases of anime SERIES and anime MOVIES (in theaters or streaming) that give a start/release date (or a clear day like "today", "this Friday" relative to the published date).
+Only OFFICIAL, licensed Hindi dubs released by the platform or rights holder. Ignore fan dubs, AI dubs, unofficial or YouTuber-made dubs, Tamil/Telugu-only dubs, English dubs, rumors, Indian live-action films and cartoons that are not anime.
 Return ONLY a JSON array, no other text. Each element:
-{"i": item number, "anime": "official English title incl. season, e.g. Haikyu!! Season 4", "platform": "Crunchyroll | Netflix | Muse India YouTube | Muse Hindi Dub YouTube | Prime Video | JioHotstar | Sony YAY | other name",
+{"i": item number, "kind": "series" or "movie", "anime": "official English title incl. season, e.g. Haikyu!! Season 4", "platform": "for movies the cinema chain or service, e.g. PVR INOX, Crunchyroll"; otherwise "Crunchyroll | Netflix | Muse India YouTube | Muse Hindi Dub YouTube | Prime Video | JioHotstar | Sony YAY | other name",
  "start_date": "YYYY-MM-DD", "time_ist": "HH:MM 24h or empty", "every_days": 7 for weekly, 1 for daily, 0 if all episodes at once or unknown,
  "first_episode": number (default 1), "last_episode": number or 0 if unknown}
 If nothing qualifies return [].
 
 ${txt}`;
     try {
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: AI_MODEL, max_tokens: 1500, messages: [{ role: 'user', content: prompt }] })
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
-      const text = (j.content || []).map((c) => c.text || '').join('').replace(/```json|```/g, '').trim();
+      const r = CLAUDE_KEY
+        ? await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01' },
+            body: JSON.stringify({ model: AI_MODEL, max_tokens: 1500, messages: [{ role: 'user', content: prompt }] })
+          })
+        : await fetch('https://models.github.ai/inference/chat/completions', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + GH_TOKEN },
+            body: JSON.stringify({ model: AI_MODEL, max_tokens: 1500, temperature: 0, messages: [{ role: 'user', content: prompt }] })
+          });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 429) { st.aiBlockedDay = today; throw new Error('AI free limit khatam (429), kal dobara'); }
+      if (!r.ok) throw new Error((j.error && (j.error.message || j.error.code)) || 'HTTP ' + r.status);
+      const raw = CLAUDE_KEY ? (j.content || []).map((c) => c.text || '').join('')
+                             : ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '');
+      const text = raw.replace(/```json|```/g, '').trim();
       const arr = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1) || '[]');
       for (const x of arr) {
         if (!x || !x.anime || !/^\d{4}-\d{2}-\d{2}$/.test(x.start_date || '')) continue;
         const it = part[x.i] || {};
-        out.push({ anime: String(x.anime).slice(0, 90), platform: String(x.platform || '').slice(0, 40), start: x.start_date,
-                   time_ist: /^\d{1,2}:\d{2}$/.test(x.time_ist || '') ? x.time_ist : '', every: int(x.every_days, 7),
+        const movie = String(x.kind || '').toLowerCase() === 'movie';
+        out.push({ anime: String(x.anime).slice(0, 90), platform: String(x.platform || '').slice(0, 40), start: x.start_date, kind: movie ? 'movie' : 'series',
+                   time_ist: /^\d{1,2}:\d{2}$/.test(x.time_ist || '') ? x.time_ist : '', every: movie ? 0 : int(x.every_days, 7),
                    first_ep: int(x.first_episode, 1) || 1, last_ep: int(x.last_episode, 0), src: it.link || '' });
       }
     } catch (e) { console.log('AI error:', e.message); }
@@ -307,9 +334,13 @@ function episodesOf(key, sh, from, to) {
   const b = base(sh); if (!b) return [];
   const every = int(sh.every, 7), first = int(sh.first_ep, 1) || 1, last = int(sh.last_ep, 0);
   const common = { name: sh.anime, plat: sh.platform || '', noHour: !b.known, clockTxt: b.known ? '' : 'time TBA' };
+  if (sh.kind === 'movie') {
+    if (b.at < from || b.at > to) return [];
+    return [{ ...common, key: `${key}_movie`, at: b.at, epTxt: '(MOVIE)', isNew: true, launch: true, movie: true, last: false }];
+  }
   if (every <= 0) {
     if (b.at < from || b.at > to) return [];
-    return [{ ...common, key: `${key}_${first}`, at: b.at, epTxt: last > first ? `EP ${first}-${last}` : `EP ${first}`, isNew: first === 1, last: false }];
+    return [{ ...common, key: `${key}_${first}`, at: b.at, epTxt: last > first ? `EP ${first}-${last}` : `EP ${first}`, isNew: true, launch: true, last: false }];
   }
   const out = [];
   const count = last ? last - first + 1 : MAX_EPS;
@@ -318,7 +349,7 @@ function episodesOf(key, sh, from, to) {
     if (at > to) break;
     if (at < from) continue;
     const ep = first + i;
-    out.push({ ...common, key: `${key}_${ep}`, at, epTxt: `EP ${ep}`, isNew: i === 0 && first === 1, last: !!(last && ep === last) });
+    out.push({ ...common, key: `${key}_${ep}`, at, epTxt: `EP ${ep}`, isNew: i === 0, launch: i === 0, last: !!(last && ep === last) });
   }
   return out;
 }
@@ -333,6 +364,7 @@ function showEnded(sh, now) {
 
 const showLine = (s) => {
   const b = base(s);
+  if (s.kind === 'movie') return `• 🎬 ${s.anime} (Movie${s.platform ? ', ' + s.platform : ''}): ${pkDate(b.at)}${b.known ? ', ' + pkClock(b.at) : ''}`;
   const freq = int(s.every, 7) === 1 ? 'daily' : int(s.every, 7) === 7 ? 'weekly' : int(s.every, 7) <= 0 ? 'all episodes at once' : `every ${s.every} days`;
   return `• ${s.anime}${s.platform ? ' (' + s.platform + ')' : ''}: from ${pkDate(b.at)}, ${freq}` +
          `${b.known ? ', ' + pkClock(b.at) : ''}${int(s.last_ep, 0) ? ', EP ' + (int(s.first_ep, 1) || 1) + '-' + s.last_ep : ''}`;
@@ -352,7 +384,11 @@ async function main() {
   if (FORCE || firstRun || !st.newsAt || now - st.newsAt >= EVERY_MIN * MIN) {
     const titles = await loadTitles(R, now);
     const seen = (await R.child('seen').get()).val() || {};
-    const days = firstRun ? BACKFILL_DAYS : FRESH_DAYS;
+    // AI din mein SIRF EK DAFA: raat 12 baje ke baad pehli run par. Pichle kuch din ki khabrein parh kar
+    // aane wale Hindi launches ka schedule save karta hai. Pehli run / manual run par 45 din.
+    const daily = !firstRun && !FORCE && st.aiDay !== pkDay(now) && pkHour(now) >= AI_HOUR;
+    const deep = firstRun || FORCE || daily;
+    const days = (firstRun || FORCE) ? BACKFILL_DAYS : daily ? DAILY_AI_DAYS : FRESH_DAYS;
     const { items, stat } = await collect(R, titles, seen, now, days);
     const fresh = items.filter((x) => x.isNew && now - x.date <= FRESH_DAYS * DAY).sort((a, b) => b.date - a.date);
     console.log(`Khabrein: ${items.length} mili, ${fresh.length} nayi`);
@@ -367,8 +403,9 @@ async function main() {
     }
 
     // AI se schedule (YouTube ke 'all' channels ke roz ke episode uploads AI ko nahi jaate)
-    const forAi = (firstRun ? items : fresh).filter((x) => x.mode !== 'all').sort((a, b) => b.date - a.date).slice(0, firstRun ? 30 : AI_MAX);
-    const found = await aiExtract(forAi, now);
+    // Har ghante: sirf NAYI khabrein AI ko (same din ki announcement bhi pakdi jaye). Raat 12 baje: 7 din ki poori scan.
+    const forAi = (deep ? items : fresh).filter((x) => x.mode !== 'all').sort((a, b) => b.date - a.date).slice(0, deep ? 40 : AI_MAX);
+    const found = await aiExtract(forAi, now, st);
     const auto = (await R.child('shows').get()).val() || {};
     const changed = [];
     for (const s of found) {
@@ -388,6 +425,7 @@ async function main() {
     for (const k of Object.keys(seen)) if (now - seen[k] > 60 * DAY) delete seen[k];
     await R.child('seen').set(seen);
     st.newsAt = now;
+    if (daily) st.aiDay = pkDay(now);
     st.cNews = (st.cNews || 0) + news.length;
     st.cVids = (st.cVids || 0) + vids.length;
     st.cAdded = (st.cAdded || 0) + changed.length;
@@ -413,9 +451,10 @@ async function main() {
     for (const k of Object.keys(shows)) if (k.startsWith(slug(s.anime).slice(0, 60) + '~')) delete shows[k];   // aapki entry AI wali ko replace karti hai
     shows[showKey(s)] = { ...s, every: s.every === undefined ? 7 : s.every };
   }
-  const eps = [];
-  for (const [k, s] of Object.entries(shows)) eps.push(...episodesOf(k, s, now - 3 * HOUR, now + 8 * DAY));
-  eps.sort((a, b) => a.at - b.at);
+  const allEps = [];
+  for (const [k, s] of Object.entries(shows)) allEps.push(...episodesOf(k, s, now - 3 * HOUR, now + 8 * DAY));
+  allEps.sort((a, b) => a.at - b.at);
+  const eps = ONLY_LAUNCH ? allEps.filter((s) => s.launch) : allEps;   // alerts sirf launch + movies ke
   console.log('Hindi shows:', Object.keys(shows).length, '| agle 8 din episodes:', eps.length);
 
   const c = await L.episodeAlerts(N, eps.filter((s) => s.at <= now + 26 * HOUR), sent, now, {
@@ -423,16 +462,30 @@ async function main() {
     releaseFooter: 'Check the platform. It can take a little while.'
   });
 
+  // ---------- Raat 12 baje AI ke baad: AAJ ki poori list (movies + nayi anime + saare episodes) ----------
+  if (!firstRun && st.aiDay === pkDay(now) && st.sumDay !== pkDay(now)) {
+    const today = allEps.filter((s) => pkDay(s.at) === pkDay(now));
+    const mv = today.filter((s) => s.movie), nw = today.filter((s) => s.launch && !s.movie), ep = today.filter((s) => !s.launch);
+    const lines = [];
+    if (mv.length) { lines.push(`🎬 MOVIES (${mv.length}):`); for (const s of mv) lines.push(L.epLine(s, now, false)); lines.push(''); }
+    if (nw.length) { lines.push(`🆕 NEW ANIME (${nw.length}):`); for (const s of nw) lines.push(L.epLine(s, now, false)); lines.push(''); }
+    if (ep.length) { lines.push(`📺 EPISODES (${ep.length}):`); for (const s of ep) lines.push(L.epLine(s, now, false)); }
+    const ok = today.length
+      ? await N.notifyList(`Today (${pkDate(now)}): ${today.length} Hindi release${today.length > 1 ? 's' : ''}`, lines, 'All times are Pakistan time (PKT).', { tags: 'flag-in,calendar' })
+      : await N.notify(`Today (${pkDate(now)}): no Hindi releases`, 'Nothing in the Hindi schedule for today.', { tags: 'flag-in', priority: 'low' });
+    if (ok) st.sumDay = pkDay(now);
+  }
+
   // ---------- C) Roz raat report ----------
   if (!firstRun && pkHour(now) >= REPORT_HOUR && st.reportDay !== pkDay(now)) {
-    const week = eps.filter((s) => s.at > now && s.at - now <= 7 * DAY);
+    const week = allEps.filter((s) => s.at > now && s.at - now <= 7 * DAY);
     const launches = week.filter((s) => s.isNew);
     const lines = [];
     if (launches.length) { lines.push(`🆕 NEW LAUNCHES (${launches.length}):`); for (const s of launches) lines.push(L.epLine(s, now, true)); lines.push(''); }
-    if (week.length) { lines.push(`📺 EPISODES THIS WEEK (${week.length}):`); for (const s of week) lines.push(L.epLine(s, now, true)); lines.push(''); }
+    if (week.length && !ONLY_LAUNCH) { lines.push(`📺 EPISODES THIS WEEK (${week.length}):`); for (const s of week) lines.push(L.epLine(s, now, true)); lines.push(''); }
     lines.push(`Today: ${st.cNews || 0} news, ${st.cVids || 0} YouTube videos, ${st.cAdded || 0} added to schedule.`);
-    if (!AI_KEY) lines.push('AI is off (no ANTHROPIC_API_KEY). Schedule comes only from hindi-schedule.json.');
-    const ok = await N.notifyList(week.length ? `${week.length} Hindi dub episodes this week` : 'No Hindi dub episodes scheduled this week',
+    const ok = await N.notifyList(ONLY_LAUNCH ? (launches.length ? `${launches.length} Hindi dub launch${launches.length > 1 ? 'es' : ''} this week` : 'No Hindi dub launches this week')
+        : (week.length ? `${week.length} Hindi dub episodes this week` : 'No Hindi dub episodes scheduled this week'),
       lines, 'All times are Pakistan time (PKT).', { tags: 'flag-in,bar_chart', priority: 'low' });
     if (ok) { st.reportDay = pkDay(now); st.cNews = 0; st.cVids = 0; st.cAdded = 0; }
   }
@@ -440,7 +493,7 @@ async function main() {
   // ---------- Status (pehli run / manual) ----------
   if (firstRun || FORCE) {
     const body = `• Schedule: ${Object.keys(shows).length} anime, ${eps.filter((s) => s.at > now && s.at - now <= 7 * DAY).length} episodes in the next 7 days\n` +
-      `• AI: ${AI_KEY ? 'ON' : 'OFF (add ANTHROPIC_API_KEY secret)'}\n\nSOURCES:\n${st.statTxt || ''}` +
+      `• AI: ${AI_KEY ? 'ON, ' + AI_NAME + ` (today ${st.aiCallsDay === pkDay(now) ? st.aiCalls || 0 : 0}/${AI_DAILY_MAX} requests)` : 'OFF'}\n\nSOURCES:\n${st.statTxt || ''}` +
       (st.firstRecent && st.firstRecent.length ? `\n\nLATEST NEWS:\n${st.firstRecent.join('\n')}` : '');
     const ok = await N.notify(firstRun ? 'Hindi dub alerts are now active' : 'Manual check: HINDI system is running', body, { tags: 'white_check_mark' });
     if (ok && firstRun) st.verH = verH;
