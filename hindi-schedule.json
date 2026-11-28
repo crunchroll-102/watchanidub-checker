@@ -1,0 +1,9 @@
+{
+  "_note": "Yahan aap khud Hindi dub anime daal sakte ho. Yeh AI wali entry se upar hai (same anime ho to aapki chalegi). start = pehle episode ki date (YYYY-MM-DD). time_pk = Pakistan time 24 ghante wala (jaise 20:30), pata na ho to khali. every = 7 har hafte, 1 roz, 0 saare ek saath. last_ep pata na ho to 0. '_example' wali line ignore hoti hai, apni entry mein _example mat likhna.",
+  "shows": [
+    { "_example": true, "anime": "Black Torch", "platform": "Crunchyroll", "start": "2026-08-29", "time_pk": "", "every": 7, "first_ep": 1, "last_ep": 12 }
+  ],
+  "ignore": [
+    "_jis anime ka AI wala schedule ghalat ho aur hatana ho, uska naam yahan likho"
+  ]
+}
