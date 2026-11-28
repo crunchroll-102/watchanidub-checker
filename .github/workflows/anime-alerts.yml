@@ -34,6 +34,7 @@ jobs:
           NTFY_CACHE: 'no'       # delete fix ON
           POP: '2000'            # episode alerts sirf itni popularity se upar (0 = SAB anime, bohat zyada messages)
           WEEK_POP: '1000'       # roz ki "is hafte nayi anime" list ki limit (0 = sab)
+          MOVIE_POP: '1000'      # anime movies: popularity limit (0 = sab)
           PRE_MIN: '60'
           DIGEST_HOUR: '20'      # roz raat 8 baje launch list
           FORCE: ${{ github.event_name == 'workflow_dispatch' }}
@@ -66,6 +67,9 @@ jobs:
     name: HINDI dub
     runs-on: ubuntu-latest
     timeout-minutes: 14
+    permissions:
+      contents: read
+      models: read             # FREE AI (GitHub Models) ke liye
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,9 +84,13 @@ jobs:
           NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional: AI khabar se schedule banata hai
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional (paid). Khali ho to neeche wala free AI chalega
+          USE_GITHUB_MODELS: 'true'   # FREE AI: GitHub ka apna token, koi key nahi chahiye ('false' = AI band)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}           # GitHub khud deta hai, kuch add nahi karna
           NTFY_CACHE: 'no'
           HINDI_EVERY_MIN: '55'    # khabrein har ~1 ghanta
+          HINDI_ONLY_LAUNCH: 'true'   # sirf nayi Hindi dub launch ke alerts ('false' = har episode)
+          HINDI_AI_HOUR: '0'          # AI roz ek dafa raat 12 baje (PK) agle din ka schedule save karta hai
           REPORT_HOUR: '21'        # roz raat 9 baje report
           FRESH_DAYS: '3'
           BACKFILL_DAYS: '45'      # pehli run par 45 din purani khabron se schedule bharo
