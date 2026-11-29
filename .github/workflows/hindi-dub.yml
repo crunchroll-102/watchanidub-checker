@@ -16,6 +16,6 @@ jobs:
       - run: pip install requests beautifulsoup4
       - run: python hindi_dub_alerts.py
         env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC_HINDI }}
           SHOWS: ${{ vars.SHOWS }}
           REMIND_BEFORE_MIN: "15"
