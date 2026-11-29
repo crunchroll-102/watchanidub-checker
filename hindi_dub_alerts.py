@@ -36,12 +36,49 @@ EP_RE = re.compile(r"^Episode\s+(\d+)\s*·\s*(.+?)\s*·\s*(.+)$")
 TIME_RE = re.compile(r"(\d{1,2}):(\d{2})\s*(am|pm)", re.I)
 
 
-def fetch_lines():
-    r = requests.get(URL, timeout=30, headers={"User-Agent": "Mozilla/5.0 (hindi-dub-alerts)"})
+def fetch_page():
+    r = requests.get(URL, timeout=30, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+    })
     r.raise_for_status()
     soup = BeautifulSoup(r.text, "html.parser")
-    text = soup.get_text("\n")
-    return [ln.strip() for ln in text.split("\n") if ln.strip()]
+    for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+    lines = [ln.strip() for ln in soup.get_text("\n").split("\n") if ln.strip()]
+    flat = re.sub(r"\s+", " ", soup.get_text(" ")).strip()
+    title = soup.title.get_text(strip=True) if soup.title else "(no title)"
+    print(f"HTTP {r.status_code} | {len(r.text)} bytes | page title: {title}")
+    print("Text sample:", flat[:400])
+    return lines, flat, title
+
+
+FAQ_RE = re.compile(
+    rf"([^;?]+?) episode (\d+) \((.+?), ({DAYS}) (\d{{1,2}}) ({'|'.join(MONTHS)})"
+    r"(?:, (\d{1,2}):(\d{2}) ?(am|pm) IST)?\)",
+    re.I,
+)
+
+
+def parse_faq(flat, now):
+    """Backup parser: page ke FAQ wale paragraph se episodes nikalta hai."""
+    out = []
+    for m in FAQ_RE.finditer(flat):
+        day, month = int(m.group(5)), MONTHS.index(m.group(6).capitalize()) + 1
+        year = guess_year(day, month, now)
+        when = None
+        if m.group(7):
+            h = (int(m.group(7)) % 12) + (12 if m.group(9).lower() == "pm" else 0)
+            when = datetime(year, month, day, h, int(m.group(8)), tzinfo=IST)
+        out.append({
+            "title": m.group(1).strip(),
+            "ep": int(m.group(2)),
+            "platform": m.group(3).strip(),
+            "when": when,
+            "date": datetime(year, month, day, tzinfo=IST).date(),
+        })
+    return out
 
 
 def guess_year(day, month_idx, now):
@@ -113,14 +150,21 @@ def main():
 
     now = datetime.now(IST)
     try:
-        episodes = parse(fetch_lines(), now)
+        lines, flat, page_title = fetch_page()
     except Exception as ex:
         send("Hindi dub alerts: error", f"Page fetch fail hua: {ex}", tags=["warning"])
         raise
 
+    episodes = parse(lines, now)
+    print("Day-by-day parser:", len(episodes))
+    if not episodes:
+        episodes = parse_faq(flat, now)
+        print("FAQ parser:", len(episodes))
+
     if not episodes:
         send("Hindi dub alerts: kuch nahi mila",
-             "Page se 0 episodes parse hue. Site ka layout badla hoga, script check karein.",
+             f"0 episodes parse hue. Page title: {page_title}\n"
+             "Actions log ka screenshot bhejein.",
              tags=["warning"])
         sys.exit(1)
 
