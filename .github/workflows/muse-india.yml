@@ -4,7 +4,11 @@ name: Muse India Hindi Monitor
 on:
   schedule:
     - cron: "*/15 * * * *"
+    - cron: "0 3 * * 1"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   monitor:
@@ -18,11 +22,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: pip install requests yt-dlp
+      - name: Install requests
+        run: pip install requests
 
       - name: Run Muse India monitor
         run: python muse_india_monitor.py
         env:
           NTFY_SERVER: https://ntfy.sh
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC_MUSE_INDIA }}
+          WEEKLY_DIGEST: ${{ github.event.schedule == '0 3 * * 1' }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+
+      - name: Save notification history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add muse_india_state.json
+          git diff --cached --quiet || (git commit -m "Save Muse India monitor history" && git push)
