@@ -1,5 +1,11 @@
 {
   "videos": {
+    "-vxbRfK3m4w": {
+      "id": "-vxbRfK3m4w",
+      "title": "Scum of the Brave - Episode 24 [EN Sub] | Muse IN",
+      "published": "2026-12-01T14:30:08+00:00",
+      "link": "https://www.youtube.com/watch?v=-vxbRfK3m4w"
+    },
     "tUutuzjk-kY": {
       "id": "tUutuzjk-kY",
       "title": "[Telugu Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 12 | Muse IN",
@@ -91,7 +97,10 @@
       "link": "https://www.youtube.com/watch?v=9qSzEvI2AWU"
     }
   },
-  "sent": {},
+  "sent": {
+    "rem|zom 100 bucket list of the dead|E13|2026-12-01": "2026-12-01T14:53:33.191144+00:00",
+    "rem|easygoing territory defense by the optimistic lord|E13|2026-12-01": "2026-12-01T14:53:33.191144+00:00"
+  },
   "daily": "2026-12-01",
   "problem": "",
   "seeded": true
