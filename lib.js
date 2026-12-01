@@ -96,69 +96,114 @@ function requireTopic(N) {
   if (!N.topic) { console.error(`GitHub Secret ${N.topicEnv} khali hai. Settings > Secrets mein topic ka naam daalo.`); process.exit(1); }
 }
 
-// ------------------------- Episode alerts -------------------------
+// ------------------------- Episode alerts (naya saaf English format) -------------------------
 // Har episode item: { key, at, name, epTxt, plat, isNew, last, star, clockTxt, noHour }
 const clockOf = (s) => s.clockTxt || pkClock(s.at);
+// purani 1-line shakal (compatibility ke liye)
 const epLine = (s, now, withDay) =>
   `• ${withDay ? whenWord(s.at, now) + ' ' : ''}${clockOf(s)} | ${s.name} ${s.epTxt}` +
   `${s.plat ? ' (' + s.plat + ')' : ''}${s.last ? ' (final)' : ''}${s.isNew ? ' 🆕' : ''}${s.star || ''}`;
 
-// o = { quiet, preMin, aheadH, releaseH, tag, releaseFooter }
+const isMovie = (s) => /movie/i.test(s.epTxt || '');
+const epNum = (s) => isMovie(s) ? 'Movie' : String(s.epTxt || '').replace(/^EP\s*/i, '');
+const epTitle = (s) => isMovie(s) ? `${s.name} (Movie)` :
+  `${s.name} - Episode ${epNum(s)}${s.isNew ? ' (NEW)' : ''}${s.last ? ' (Final)' : ''}`;
+const timeTxt = (s, now) => s.clockTxt ? `${whenWord(s.at, now)}, ${s.clockTxt}` : `${whenWord(s.at, now)}, ${pkClock(s.at)} PKT`;
+const namesOf = (arr, n = 3) => {
+  const u = [...new Set(arr.map((s) => s.name))];
+  return u.slice(0, n).join(', ') + (u.length > n ? ` +${u.length - n} more` : '');
+};
+
+// Ek episode ka poora message
+function epCard(s, now, type, status) {
+  const extra = [s.isNew && !isMovie(s) ? 'new anime' : '', s.last ? 'final episode' : ''].filter(Boolean).join(', ');
+  return `Anime: ${s.name}${s.star || ''}\n` +
+    `Episode: ${epNum(s)}${extra ? ' (' + extra + ')' : ''}\n` +
+    `Type: ${type}\n` +
+    `Time: ${timeTxt(s, now)}\n` +
+    `Platform: ${s.plat || 'not listed'}\n` +
+    `Status: ${status}`;
+}
+
+// List ki ek entry
+const listItem = (s, i, now, type) =>
+  `${i}) ${s.name}${s.star || ''}\n   ${isMovie(s) ? 'Movie' : 'Episode ' + epNum(s)}${s.isNew && !isMovie(s) ? ' (NEW)' : ''}${s.last ? ' (Final)' : ''} | ${type}\n` +
+  `   ${timeTxt(s, now)}${s.plat ? ' | ' + s.plat : ''}`;
+
+// Roz subah EK list: agle 24 ghante. Kuch na ho to bhi din mein 1 dafa batata hai.
+// o = { hour, type, what }
+async function dailyList(N, list, st, now, o) {
+  if (pkHour(now) < o.hour || st.listDay === pkDay(now)) return false;
+  const eps = list.filter((s) => s.at > now && s.at - now <= DAY).sort((a, b) => a.at - b.at);
+  let ok;
+  if (eps.length) {
+    const lines = eps.map((s, i) => listItem(s, i + 1, now, o.type));
+    ok = await N.notifyList(`Today (${eps.length}): ${namesOf(eps)}`,
+      [`${eps.length} ${o.what}${eps.length > 1 ? 's' : ''} in the next 24 hours`, '', ...lines.flatMap((l) => [l, '']).slice(0, -1)],
+      'All times are Pakistan time (PKT).', { tags: 'calendar' });
+  } else {
+    ok = await N.notify(`Today: no new ${o.what}s`,
+      `Nothing in the next 24 hours.\nYou will get the next list tomorrow at ${((o.hour + 11) % 12) + 1} ${o.hour < 12 ? 'AM' : 'PM'}.`,
+      { tags: 'calendar', priority: 'low' });
+  }
+  if (ok) st.listDay = pkDay(now);
+  return ok;
+}
+
+// o = { quiet, preMin, releaseH, tag, type, releaseFooter }
+// 1) episode se preMin minute pehle   2) release par
+// Ek hi waqt par 3 se zyada episodes hon to ek combined message (spam se bachne ke liye)
 async function episodeAlerts(N, list, sent, now, o) {
   const c = { day: 0, hour: 0, rel: 0 };
   const tag = o.tag || 'tv';
 
-  // 1) 1 din pehle (har run mein jo episode 24 ghante ke andar aaye, unka ek message)
-  const day = list.filter((s) => s.at > now + 2 * HOUR && s.at - now <= DAY + 20 * MIN && !sent['d_' + s.key]);
-  if (day.length && o.quiet) {
-    for (const s of day) sent['d_' + s.key] = now;
-  } else if (day.length) {
-    const ok = await N.notifyList(
-      day.length === 1 ? `${whenWord(day[0].at, now)} ${clockOf(day[0])}: ${day[0].name} ${day[0].epTxt}` : `${day.length} episodes in the next 24 hours`,
-      day.map((s) => epLine(s, now, true)), 'All times are Pakistan time (PKT).', { tags: tag + ',calendar' });
-    if (ok) { for (const s of day) sent['d_' + s.key] = now; c.day = day.length; }
+  async function push(group, title1, titleMany, status, opts, mark, counter) {
+    if (group.length <= 3) {
+      for (const s of group) {
+        const ok = await N.notify(title1(s), epCard(s, now, o.type, status(s)), opts);
+        if (ok) { sent[mark + s.key] = now; c[counter]++; }
+      }
+    } else {
+      const ok = await N.notifyList(titleMany(group),
+        group.flatMap((s, i) => [listItem(s, i + 1, now, o.type), '']).slice(0, -1), status(group[0]), opts);
+      if (ok) { for (const s of group) sent[mark + s.key] = now; c[counter] += group.length; }
+    }
   }
 
-  // 2) 1 ghanta pehle
+  // 1) preMin minute pehle (cache band hai, is liye qareeb aa kar bhejte hain)
   const lead = o.preMin * MIN;
-  const window = N.cacheOff ? lead + 16 * MIN : o.aheadH * HOUR + lead;   // cache band: delay nahi chalta, is liye qareeb aa kar bhejo
-  const up = list.filter((s) => !s.noHour && s.at > now && s.at - now <= window && !sent['a_' + s.key]);
-  for (const [at, eps] of groupByTime(up)) {
-    const fireAt = at - lead;
-    const late = N.cacheOff || fireAt <= now + 15e3;
-    const mins = late ? Math.max(1, Math.round((at - now) / MIN)) : o.preMin;
-    const naye = eps.filter((s) => s.isNew).length;
-    const title = eps.length === 1
-      ? `In ${mins} min: ${eps[0].name} ${eps[0].epTxt}${eps[0].isNew ? ' (NEW)' : ''}`
-      : `In ${mins} min: ${eps.length} episodes${naye ? ', ' + naye + ' new anime' : ''}`;
-    const ok = await N.notifyList(title, eps.map((s) => epLine(s, now, false)), `Release: ${pkClock(at)} PKT`,
-      { tags: tag + ',alarm_clock', priority: 'high', delay: late ? 0 : fireAt });
-    if (ok) { for (const s of eps) sent['a_' + s.key] = now; c.hour += eps.length; }
+  const up = list.filter((s) => !s.noHour && s.at > now && s.at - now <= lead + 16 * MIN && !sent['a_' + s.key]);
+  if (o.quiet) for (const s of up) sent['a_' + s.key] = now;
+  else for (const [at, eps] of groupByTime(up)) {
+    const mins = Math.max(1, Math.round((at - now) / MIN));
+    await push(eps, epTitle, (g) => `In ${mins} min (${g.length}): ${namesOf(g)}`,
+      () => `Starts in ${mins} minutes`, { tags: tag + ',alarm_clock', priority: 'high' }, 'a_', 'hour');
   }
 
-  // 3) Release par
+  // 2) Release par
   const rel = list.filter((s) => s.at <= now && now - s.at <= o.releaseH * HOUR && !sent['r_' + s.key]);
-  if (rel.length && o.quiet) {
-    for (const s of rel) sent['r_' + s.key] = now;
-  } else if (rel.length) {
-    const ok = await N.notifyList(
-      rel.length === 1 ? `Released: ${rel[0].name} ${rel[0].epTxt}` : `${rel.length} episodes released`,
-      rel.map((s) => epLine(s, now, false)), o.releaseFooter || '', { tags: tag + ',white_check_mark', priority: 'high' });
-    if (ok) { for (const s of rel) sent['r_' + s.key] = now; c.rel = rel.length; }
+  if (o.quiet) for (const s of rel) sent['r_' + s.key] = now;
+  else for (const [, eps] of groupByTime(rel)) {
+    await push(eps, (s) => epTitle(s) + ' is out', (g) => `Out now (${g.length}): ${namesOf(g)}`,
+      () => 'OUT NOW' + (o.releaseFooter ? ' - ' + o.releaseFooter : ''),
+      { tags: tag + ',white_check_mark', priority: 'high' }, 'r_', 'rel');
   }
   return c;
 }
 
-// Roz ek dafa: agle 7 din mein launch hone wali anime
-// launches = [{ at, name, info, plat, star }]
+// Roz ek dafa: agle 7 din mein shuru hone wali nayi anime. Kuch na ho to bhi 1 dafa batata hai.
+// launches = [{ at, name, info, plat, star, clockTxt }]
 async function weeklyLaunches(N, launches, st, now, hour, what) {
   if (pkHour(now) < hour || st.launchDay === pkDay(now)) return false;
   const l = [...launches].sort((a, b) => a.at - b.at);
+  const lines = l.flatMap((s, i) => [
+    `${i + 1}) ${s.name}${s.star || ''}\n   Starts: ${pkDate(s.at)}${s.clockTxt === 'date' ? '' : ', ' + (s.clockTxt || pkClock(s.at) + ' PKT')}` +
+    `${s.plat ? ' | ' + s.plat : ''}${s.info ? '\n   ' + s.info : ''}`, '']);
   const ok = l.length
-    ? await N.notifyList(`${l.length} ${what} launching this week`,
-        l.map((s) => `• ${pkDate(s.at)}${s.clockTxt === 'date' ? '' : ', ' + (s.clockTxt || pkClock(s.at))} | ${s.name}${s.info ? ' (' + s.info + ')' : ''}${s.plat ? ' (' + s.plat + ')' : ''}${s.star || ''}`),
-        'Next 7 days. All times are Pakistan time (PKT).', { tags: 'calendar,sparkles' })
-    : await N.notify(`No ${what} launching this week`, 'Nothing new found for the next 7 days.', { tags: 'calendar', priority: 'low' });
+    ? await N.notifyList(`This week (${l.length} new): ${namesOf(l)}`,
+        [`${l.length} ${what} starting in the next 7 days`, '', ...lines.slice(0, -1)],
+        'All times are Pakistan time (PKT).', { tags: 'calendar,sparkles' })
+    : await N.notify(`This week: no ${what}`, 'Nothing new starting in the next 7 days.', { tags: 'calendar', priority: 'low' });
   if (ok) st.launchDay = pkDay(now);
   return ok;
 }
@@ -169,5 +214,5 @@ function cleanSent(sent, now, days = 40) {
 
 module.exports = {
   ENV, int, MIN, HOUR, DAY, TZ, MON, WD, sleep, pkDay, pkHour, pkDate, pkClock, whenWord, hash36,
-  uniqBy, groupByTime, listOf, slug, firebase, makeNtfy, requireTopic, epLine, episodeAlerts, weeklyLaunches, cleanSent
+  uniqBy, groupByTime, listOf, slug, firebase, makeNtfy, requireTopic, epLine, epCard, dailyList, episodeAlerts, weeklyLaunches, cleanSent
 };
