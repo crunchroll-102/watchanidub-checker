@@ -1,5 +1,17 @@
 {
   "videos": {
+    "tUutuzjk-kY": {
+      "id": "tUutuzjk-kY",
+      "title": "[Telugu Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 12 | Muse IN",
+      "published": "2026-11-30T16:30:09+00:00",
+      "link": "https://www.youtube.com/watch?v=tUutuzjk-kY"
+    },
+    "vIxKS1N4Ay8": {
+      "id": "vIxKS1N4Ay8",
+      "title": "[Tamil Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 12 | Muse IN",
+      "published": "2026-11-30T16:00:08+00:00",
+      "link": "https://www.youtube.com/watch?v=vIxKS1N4Ay8"
+    },
     "7b63v0_p2VU": {
       "id": "7b63v0_p2VU",
       "title": "[Hindi Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 12 | Muse IN",
@@ -12,11 +24,29 @@
       "published": "2026-11-30T15:00:07+00:00",
       "link": "https://www.youtube.com/watch?v=CD91PYi4puw"
     },
+    "n0ZgwHCG3qs": {
+      "id": "n0ZgwHCG3qs",
+      "title": "Scum of the Brave - Episode 23 [EN Sub] | Muse IN",
+      "published": "2026-11-30T14:30:09+00:00",
+      "link": "https://www.youtube.com/watch?v=n0ZgwHCG3qs"
+    },
     "IlqZU8moowU": {
       "id": "IlqZU8moowU",
       "title": "[Hindi Dub] Re:ZERO -Starting Life in Another World- | Episode 74 (S4E08) | Muse IN",
       "published": "2026-11-29T16:30:11+00:00",
       "link": "https://www.youtube.com/watch?v=IlqZU8moowU"
+    },
+    "ME-tvIDcp8k": {
+      "id": "ME-tvIDcp8k",
+      "title": "[Telugu Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 11 | Muse IN",
+      "published": "2026-11-29T16:30:07+00:00",
+      "link": "https://www.youtube.com/watch?v=ME-tvIDcp8k"
+    },
+    "pi7PWbey3S8": {
+      "id": "pi7PWbey3S8",
+      "title": "[Tamil Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 11 | Muse IN",
+      "published": "2026-11-29T16:00:09+00:00",
+      "link": "https://www.youtube.com/watch?v=pi7PWbey3S8"
     },
     "WbnL0RUEa1I": {
       "id": "WbnL0RUEa1I",
@@ -30,12 +60,39 @@
       "published": "2026-11-29T15:00:10+00:00",
       "link": "https://www.youtube.com/watch?v=0rZu6hu0Sp8"
     },
+    "qdQFB33vdI8": {
+      "id": "qdQFB33vdI8",
+      "title": "Scum of the Brave - Episode 22 [EN Sub] | Muse IN",
+      "published": "2026-11-29T14:30:23+00:00",
+      "link": "https://www.youtube.com/watch?v=qdQFB33vdI8"
+    },
+    "-e-s9UU0iJ4": {
+      "id": "-e-s9UU0iJ4",
+      "title": "Ace of the Diamond actⅡ -Second Season- | Episode 21 [English Sub]",
+      "published": "2026-11-29T09:00:07+00:00",
+      "link": "https://www.youtube.com/watch?v=-e-s9UU0iJ4"
+    },
     "ORhKpd05myc": {
       "id": "ORhKpd05myc",
       "title": "[Hindi Dub] That Time I Got Reincarnated as a Slime - Episode 86 (S4E14) | Muse IN",
       "published": "2026-11-28T16:30:09+00:00",
       "link": "https://www.youtube.com/watch?v=ORhKpd05myc"
+    },
+    "QN5StX5RYQs": {
+      "id": "QN5StX5RYQs",
+      "title": "[Telugu Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 10 | Muse IN",
+      "published": "2026-11-28T16:30:06+00:00",
+      "link": "https://www.youtube.com/watch?v=QN5StX5RYQs"
+    },
+    "9qSzEvI2AWU": {
+      "id": "9qSzEvI2AWU",
+      "title": "[Tamil Dub] Easygoing Territory Defense by the Optimistic Lord - Episode 10 | Muse IN",
+      "published": "2026-11-28T16:00:09+00:00",
+      "link": "https://www.youtube.com/watch?v=9qSzEvI2AWU"
     }
   },
-  "weekly_sent": ""
+  "sent": {},
+  "daily": "",
+  "problem": "",
+  "seeded": true
 }
