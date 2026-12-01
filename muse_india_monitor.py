@@ -32,7 +32,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 CHANNEL_ID = "UCYYhAzgWuxPauRXdPpLAX3Q"
 RSS = f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}"
-SCHEDULE = "https://anilumi.in/dub-schedule"
+SCHEDULE = "https://anilumi.in/hindi-dub/this-week"   # Hindi dub ka hafta-war schedule
 STATE_FILE = "muse_india_state.json"
 
 DAILY_HOUR = int(os.getenv("DAILY_HOUR", "8"))          # roz subah ki list (PKT)
@@ -136,51 +136,141 @@ def ep_text(info):
 
 
 # ------------------------- schedule website -------------------------
-def get_schedule():
+DAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
+MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December"]
+DAY_RE = re.compile(rf"^(?:{DAYS})\s+(\d{{1,2}})\s+({'|'.join(MONTHS)})$")
+EP_RE = re.compile(r"^Episode\s+(\d+)\s*·\s*(.+?)\s*·\s*(.+)$")
+TIME_RE = re.compile(r"(\d{1,2}):(\d{2})\s*(am|pm)", re.I)
+
+
+def guess_year(day, month, ref):
+    best = None
+    for y in (ref.year - 1, ref.year, ref.year + 1):
+        d = datetime(y, month, day).date()
+        if best is None or abs((d - ref).days) < abs((best - ref).days):
+            best = d
+    return best.year
+
+
+def get_site_schedule():
+    """anilumi.in/hindi-dub/this-week -> sirf Muse India wali entries.
+       Returns (entries, total_parsed). total_parsed = 0 matlab page ka design badal gaya."""
     r = requests.get(SCHEDULE, timeout=30, headers=UA)
     r.raise_for_status()
     soup = BeautifulSoup(r.text, "html.parser")
-    results, today = [], now().astimezone(IST).date()
+    for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+    lines = [ln.strip() for ln in soup.get_text("\n").split("\n") if ln.strip()]
+    try:
+        start = lines.index("Day by day")
+    except ValueError:
+        start = 0
+    end = next((i for i, l in enumerate(lines) if l.startswith("This week by platform")), len(lines))
+    section = lines[start:end]
 
-    for tr in soup.select("tr"):
-        text = tr.get_text(" ", strip=True)
-        low = text.lower()
-        if "muse india" not in low or "hindi" not in low:
+    today = now().astimezone(IST).date()
+    results, total, cur = [], 0, None
+    for i, line in enumerate(section):
+        m = DAY_RE.match(line)
+        if m:
+            day, month = int(m.group(1)), MONTHS.index(m.group(2)) + 1
+            cur = datetime(guess_year(day, month, today), month, day).date()
             continue
-        links = tr.find_all("a")
-        anime = links[0].get_text(" ", strip=True) if links else ""
-        if not anime:
+        e = EP_RE.match(line)
+        if not (e and cur and i > 0):
             continue
-
-        ep = re.search(r"Ep(?:isode)?\s*(\d+)\s*[·•|]\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+"
-                       r"(\d{1,2}\s+[A-Za-z]{3})", text, re.I)
-        if not ep:
+        total += 1
+        platform = e.group(3)
+        if "muse" not in platform.lower():
             continue
-        try:
-            date = datetime.strptime(f"{ep.group(2)} {today.year}", "%d %b %Y").date()
-        except ValueError:
-            continue
-        if date < today - timedelta(days=60):          # December -> January
-            date = date.replace(year=date.year + 1)
-
-        release = None                                  # time ho to hi; kabhi andaza nahi
-        tm = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\s*IST", text, re.I)
-        if tm:
-            h, mi, ap = int(tm.group(1)), int(tm.group(2) or 0), tm.group(3).lower()
-            h = (h % 12) + (12 if ap.startswith("p") else 0)
-            release = datetime(date.year, date.month, date.day, h, mi, tzinfo=IST).astimezone(timezone.utc)
-
+        release = None
+        t = TIME_RE.search(e.group(2))
+        if t:
+            h = (int(t.group(1)) % 12) + (12 if t.group(3).lower() == "pm" else 0)
+            release = datetime(cur.year, cur.month, cur.day, h, int(t.group(2)), tzinfo=IST).astimezone(timezone.utc)
+        anime = section[i - 1]
         results.append({
-            "key": f"{norm(anime)}|E{ep.group(1)}|{date.isoformat()}",
-            "anime": anime,
-            "episode": int(ep.group(1)),
-            "date": date,
-            "release": release,
+            "key": f"{norm(anime)}|E{e.group(1)}|{cur.isoformat()}",
+            "anime": anime, "episode": int(e.group(1)), "date": cur,
+            "release": release, "source": "site",
         })
+    return results, total
 
-    # same entry do dafa na ho
-    uniq = {x["key"]: x for x in results}
-    return sorted(uniq.values(), key=lambda x: (x["date"], x["release"] or datetime.max.replace(tzinfo=timezone.utc)))
+
+# ------------------------- YouTube history se andaza -------------------------
+def predict_from_uploads(state, days_ahead=7):
+    """Muse India har anime ek fixed waqt par upload karta hai (roz ya har hafte).
+       Pichli 2 uploads dekh kar agli episodes ka andaza lagata hai."""
+    by_anime = {}
+    for v in state["videos"].values():
+        if not is_hindi(v.get("title", "")) or not v.get("published"):
+            continue
+        info = parse_video_title(v["title"])
+        if info["episode"] is None or not info["anime"]:
+            continue
+        pub = datetime.fromisoformat(v["published"].replace("Z", "+00:00"))
+        by_anime.setdefault(norm(info["anime"]), []).append((pub, info))
+
+    cur = now()
+    out = []
+    for ups in by_anime.values():
+        ups.sort(key=lambda x: x[0])
+        if len(ups) < 2:
+            continue
+        (p1, i1), (p2, i2) = ups[-2], ups[-1]
+        if i2["episode"] != i1["episode"] + 1:          # lagataar episodes hon tabhi
+            continue
+        gap = p2 - p1
+        if timedelta(hours=20) <= gap <= timedelta(hours=28):
+            step = timedelta(days=1)
+        elif timedelta(days=6) <= gap <= timedelta(days=8):
+            step = timedelta(days=7)
+        else:
+            continue
+        # Ek upload miss hua = series khatam ya ruk gayi, andaza band (ghalat alerts se bachne ke liye)
+        if cur - p2 > step * 1.2 + timedelta(hours=12):
+            continue
+        # time ko 5 minute par round karo (8:00:09 PM -> 8:00 PM)
+        base = p2.replace(second=0, microsecond=0)
+        base -= timedelta(minutes=base.minute % 5)
+        ep, at = i2["episode"], base
+        se = i2["season_ep"]
+        while True:
+            at += step
+            ep += 1
+            se = se + 1 if se else None
+            if at - cur > timedelta(days=days_ahead):
+                break
+            if at < cur - timedelta(hours=24):
+                continue
+            d = at.astimezone(PKT).date()
+            out.append({
+                "key": f"{norm(i2['anime'])}|E{ep}|{d.isoformat()}",
+                "anime": i2["anime"], "episode": ep, "season_ep": se, "date": d,
+                "release": at, "source": "expected",
+            })
+    return out
+
+
+def build_schedule(state):
+    """Website + YouTube andaza ko jodta hai. Returns (schedule, site_error)."""
+    site, site_error = [], ""
+    try:
+        site, total = get_site_schedule()
+        if total == 0:
+            site_error = "schedule page opened but could not be read (website may have changed)"
+    except Exception as e:
+        site_error = f"{type(e).__name__}: {e}"
+
+    merged = list(site)
+    for x in predict_from_uploads(state):
+        dup = any(same_anime(x["anime"], y["anime"]) and y["episode"] in (x["episode"], x.get("season_ep"))
+                  for y in site)
+        if not dup:
+            merged.append(x)
+    merged.sort(key=lambda x: (x["date"], x["release"] or datetime.max.replace(tzinfo=timezone.utc)))
+    return merged, site_error
 
 
 # ------------------------- matching -------------------------
@@ -197,14 +287,17 @@ def same_anime(a, b):
 def find_upload(item, state):
     for v in state["videos"].values():
         info = parse_video_title(v.get("title", ""))
-        if same_anime(item["anime"], info["anime"]) and item["episode"] in (info["episode"], info["season_ep"]):
+        if same_anime(item["anime"], info["anime"]) and (
+                item["episode"] in (info["episode"], info["season_ep"])
+                or (item.get("season_ep") and item["season_ep"] == info["season_ep"])):
             return v
     return None
 
 
 def when_text(x):
     if x["release"]:
-        return fmt_time(x["release"])
+        t = fmt_time(x["release"])
+        return t + " (expected)" if x.get("source") == "expected" else t
     return "time not announced"
 
 
@@ -278,7 +371,8 @@ def check_reminders(schedule, state):
                  f"Type: Hindi Dub\n"
                  f"Time: {fmt_day(x['release'].astimezone(PKT))}, {fmt_time(x['release'])}\n"
                  f"Platform: Muse India (YouTube)\n"
-                 f"Status: Releases in {mins} minutes",
+                 f"Status: Releases in {mins} minutes"
+                 + ("\n(Time based on its usual upload slot)" if x.get("source") == "expected" else ""),
                  priority=4, tags="alarm_clock",
                  click=f"https://www.youtube.com/channel/{CHANNEL_ID}/videos")
             state["sent"][k] = cur.isoformat()
@@ -288,7 +382,7 @@ def check_reminders(schedule, state):
 def check_late(schedule, state):
     cur = now()
     for x in schedule:
-        if not x["release"]:
+        if not x["release"] or x.get("source") == "expected":   # andaze par "late" alert nahi
             continue
         k = "late|" + x["key"]
         overdue = cur - x["release"]
@@ -314,121 +408,4 @@ def daily_report(schedule, state, schedule_error):
     parts = []
 
     def line(x, with_day=False):
-        d = (x["release"].astimezone(PKT).date() if x["release"] else x["date"])
-        day = f"{fmt_day(d)}, " if with_day else ""
-        done = " (already uploaded)" if find_upload(x, state) else ""
-        return f"- {x['anime']} | Ep {x['episode']} | {day}{when_text(x)}{done}"
-
-    def pk_date(x):
-        return x["release"].astimezone(PKT).date() if x["release"] else x["date"]
-
-    todays = [x for x in schedule if pk_date(x) == today]
-    rest = [x for x in schedule if today < pk_date(x) <= week_end]
-
-    if schedule_error:
-        parts.append(f"WARNING: Could not read the schedule website.\n({schedule_error})\n"
-                     "YouTube upload alerts are still working.")
-    else:
-        parts.append(f"TODAY ({fmt_day(today)}) - {len(todays)} episode{'s' if len(todays) != 1 else ''}")
-        parts.append("\n".join(line(x) for x in todays) if todays else "- Nothing scheduled today")
-
-        parts.append(f"NEXT 6 DAYS - {len(rest)} episode{'s' if len(rest) != 1 else ''}")
-        if rest:
-            by_day = {}
-            for x in rest:
-                by_day.setdefault(pk_date(x), []).append(x)
-            parts.append("\n\n".join(fmt_day(d) + "\n" + "\n".join(line(x) for x in xs)
-                                     for d, xs in sorted(by_day.items())))
-        else:
-            parts.append("- Nothing scheduled")
-
-    # kal (pichle 24 ghante) kya upload hua
-    recent = []
-    for v in state["videos"].values():
-        if not is_hindi(v.get("title", "")) or not v.get("published"):
-            continue
-        pub = datetime.fromisoformat(v["published"].replace("Z", "+00:00"))
-        if cur - pub <= timedelta(hours=24):
-            info = parse_video_title(v["title"])
-            recent.append((pub, f"- {info['anime']} | {ep_text(info) or 'video'} | {fmt_time(pub)}"))
-    parts.append(f"UPLOADED IN LAST 24 HOURS - {len(recent)}")
-    parts.append("\n".join(t for _, t in sorted(recent)) if recent else "- No new Hindi dub uploads")
-
-    # jo schedule tha lekin nahi aaya (pichle 2 din)
-    missing = [x for x in schedule if x["release"]
-               and timedelta(hours=LATE_AFTER_H) <= cur - x["release"] <= timedelta(days=2)
-               and not find_upload(x, state)]
-    if missing:
-        parts.append(f"SCHEDULED BUT NOT UPLOADED - {len(missing)}")
-        parts.append("\n".join(line(x, True) for x in missing))
-
-    total = len(todays) + len(rest)
-    names = []
-    for x in todays:
-        if x["anime"] not in names:
-            names.append(x["anime"])
-    if schedule_error:
-        title = "Muse India This Week: schedule problem"
-    elif todays:
-        title = f"Muse India Today ({len(todays)}): " + ", ".join(names[:3]) + (" ..." if len(names) > 3 else "")
-    else:
-        title = f"Muse India This Week: {total} episode{'s' if total != 1 else ''} (none today)"
-
-    body = "\n\n".join(parts) + "\n\nAll times are Pakistan time (PKT)."
-    return title, body
-
-
-# ------------------------- main -------------------------
-def main():
-    if not TOPIC:
-        raise SystemExit("NTFY_TOPIC (secret NTFY_TOPIC_MUSE_INDIA) set nahi hai")
-
-    state = load_state()
-    manual = os.getenv("GITHUB_EVENT_NAME", "") == "workflow_dispatch"
-    pk_now = now().astimezone(PKT)
-    today = pk_now.date().isoformat()
-
-    schedule, schedule_error = [], ""
-    try:
-        schedule = get_schedule()
-        if not schedule:
-            schedule_error = "the page opened but no Muse India entries were found (website may have changed)"
-    except Exception as e:
-        schedule_error = f"{type(e).__name__}: {e}"
-    print("Schedule entries:", len(schedule), "|", schedule_error or "ok")
-
-    upload_error = ""
-    try:
-        n = check_uploads(state, schedule)
-        print("New upload alerts:", n)
-    except Exception as e:
-        upload_error = f"{type(e).__name__}: {e}"
-        print("YouTube error:", upload_error)
-
-    if schedule:
-        check_reminders(schedule, state)
-        check_late(schedule, state)
-
-    if manual or (pk_now.hour >= DAILY_HOUR and state["daily"] != today):
-        title, body = daily_report(schedule, state, schedule_error)
-        if manual:
-            title = "Manual check: " + title
-            body += f"\n\nSystem OK. Checked at {fmt_time(now())}."
-        send(title, body, priority=3, tags="calendar")
-        if not manual:
-            state["daily"] = today
-
-    # Koi bhi hissa fail ho to din mein sirf ek "Problem" message
-    if upload_error and state["problem"] != today:
-        send("Muse India Monitor: Problem",
-             f"Could not read the Muse India YouTube feed.\nError: {upload_error}\n\n"
-             "New episode alerts may be late. It will retry every 15 minutes.",
-             priority=4, tags="warning")
-        state["problem"] = today
-
-    save_state(state)
-    print("Monitor completed.")
-
-
-if __name__ == "__main__":
-    main()
+        d
