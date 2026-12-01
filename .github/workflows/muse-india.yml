@@ -1,11 +1,11 @@
-
 name: Muse India Hindi Monitor
 
+# Sirf ek schedule: har 15 minute.
+# Roz subah 8 baje (PKT) ki "This week" list script khud bhejti hai (GitHub late ho to bhi miss nahi hoti).
+# "Run workflow" (manual) dabane par foran poori list aati hai, test ke liye.
 on:
   schedule:
     - cron: "*/15 * * * *"
-    - cron: "0 3 * * *"
-    - cron: "5 3 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -18,6 +18,7 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -39,11 +40,18 @@ jobs:
           NTFY_SERVER: https://ntfy.sh
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC_MUSE_INDIA }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          REPORT_MODE: ${{ github.event.schedule == '5 3 * * 1' && 'weekly' || github.event.schedule == '0 3 * * *' && 'daily' || 'none' }}
+          DAILY_HOUR: "8"       # roz subah 8 baje (PKT) this-week list
+          REMIND_MIN: "60"      # episode se 1 ghanta pehle reminder
+          LATE_AFTER_H: "2"     # 2 ghante baad bhi video na aaye to "Not uploaded yet"
 
       - name: Save notification history
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add muse_india_state.json
-          git diff --cached --quiet || (git commit -m "Save Muse India notification history" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "Save Muse India monitor history"
+            git pull --rebase origin main
+            git push
+          fi
