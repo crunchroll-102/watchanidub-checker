@@ -3,7 +3,7 @@
 //  Topic: GitHub Secret NTFY_TOPIC_DUB   |  har alert par [DUB]
 //
 //  Har dub episode ke liye:
-//   1. 1 din pehle
+//   1. Roz subah 8 baje: aaj ki list (kuch na ho to bhi 1 message)
 //   2. 1 ghanta pehle
 //   3. Release par
 //  Roz ek dafa (raat 8 baje): agle 7 din mein shuru hone wale naye dubs
@@ -17,6 +17,7 @@ const PRE_MIN = int(ENV.PRE_MIN, 60);
 const SCHEDULE_AHEAD_H = int(ENV.SCHEDULE_AHEAD_H, 3);
 const RELEASE_WINDOW_H = int(ENV.RELEASE_WINDOW_H, 3);
 const DIGEST_HOUR = int(ENV.DIGEST_HOUR, 20);
+const LIST_HOUR = int(ENV.LIST_HOUR, 8);           // roz subah aaj ki list (PKT)
 const FORCE = (ENV.FORCE || '') === 'true';
 
 // ------------------------- AnimeSchedule -------------------------
@@ -96,9 +97,12 @@ async function main() {
   console.log('Dub entries:', all.length, '| agle 26 ghante:', list.length);
 
   const c = await L.episodeAlerts(N, list, sent, now, {
-    quiet: firstV4, preMin: PRE_MIN, aheadH: SCHEDULE_AHEAD_H, releaseH: RELEASE_WINDOW_H, tag: 'microphone',
+    quiet: firstV4, preMin: PRE_MIN, releaseH: RELEASE_WINDOW_H, type: 'English Dub', tag: 'microphone',
     releaseFooter: 'It can take 5-30 min to show up on the platform.'
   });
+
+  // Roz subah ek list: agle 24 ghante (khali din par bhi 1 dafa message)
+  await L.dailyList(N, list, st, now, { hour: LIST_HOUR, type: 'English Dub', what: 'episode' });
 
   // Roz ek dafa: agle 7 din mein shuru hone wale naye dubs
   const launches = uniqBy(all.filter((s) => s.isNew && s.at > now && s.at - now <= 7 * DAY), (s) => s.route)
@@ -108,19 +112,19 @@ async function main() {
   if (firstV4 || topicChanged) {
     const next24 = list.filter((s) => s.at > now && s.at - now <= DAY).length;
     const ok = await N.notify('English DUB alerts are now active',
-      `Next 24 hours: ${next24} dub episodes.\n• 1 day before: every episode\n• ${PRE_MIN} min before: every episode\n• On release: alert\n• Daily at ${DIGEST_HOUR > 12 ? DIGEST_HOUR - 12 : DIGEST_HOUR} PM: new dubs launching this week`,
+      `Next 24 hours: ${next24} dub episodes.\n• Daily at ${LIST_HOUR} AM: today's list\n• ${PRE_MIN} min before: every episode\n• On release: alert\n• Daily at ${DIGEST_HOUR > 12 ? DIGEST_HOUR - 12 : DIGEST_HOUR} PM: new dubs starting this week`,
       { tags: 'white_check_mark' });
     if (ok) { st.v4 = now; st.topicH = topicH; }
   } else if (FORCE) {
     await N.notify('Manual check: DUB system is running',
-      `Next 24 hours: ${list.filter((s) => s.at > now && s.at - now <= DAY).length} dub episodes.\nSent this run: 1 day before ${c.day}, 1 hour before ${c.hour}, released ${c.rel}.`,
+      `Next 24 hours: ${list.filter((s) => s.at > now && s.at - now <= DAY).length} dub episodes.\nSent this run: before release ${c.hour}, released ${c.rel}.`,
       { tags: 'mag', priority: 'low' });
   }
 
   L.cleanSent(sent, now);
   st.lastCheck = now;
   await R.update({ state: st, sent });
-  console.log(`1 din pehle: ${c.day} | 1 ghanta pehle: ${c.hour} | Release: ${c.rel}`);
+  console.log(`1 ghanta pehle: ${c.hour} | Release: ${c.rel}`);
 }
 
 main().then(() => process.exit(0)).catch(async (e) => {
