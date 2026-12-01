@@ -408,4 +408,116 @@ def daily_report(schedule, state, schedule_error):
     parts = []
 
     def line(x, with_day=False):
-        d
+        d = (x["release"].astimezone(PKT).date() if x["release"] else x["date"])
+        day = f"{fmt_day(d)}, " if with_day else ""
+        done = " (already uploaded)" if find_upload(x, state) else ""
+        return f"- {x['anime']} | Ep {x['episode']} | {day}{when_text(x)}{done}"
+
+    def pk_date(x):
+        return x["release"].astimezone(PKT).date() if x["release"] else x["date"]
+
+    todays = [x for x in schedule if pk_date(x) == today]
+    rest = [x for x in schedule if today < pk_date(x) <= week_end]
+
+    if schedule_error:
+        parts.append(f"Note: schedule website problem ({schedule_error}).\n"
+                     "List below is from Muse India's usual upload times.")
+    if True:
+        parts.append(f"TODAY ({fmt_day(today)}) - {len(todays)} episode{'s' if len(todays) != 1 else ''}")
+        parts.append("\n".join(line(x) for x in todays) if todays else "- Nothing scheduled today")
+
+        parts.append(f"NEXT 6 DAYS - {len(rest)} episode{'s' if len(rest) != 1 else ''}")
+        if rest:
+            by_day = {}
+            for x in rest:
+                by_day.setdefault(pk_date(x), []).append(x)
+            parts.append("\n\n".join(fmt_day(d) + "\n" + "\n".join(line(x) for x in xs)
+                                     for d, xs in sorted(by_day.items())))
+        else:
+            parts.append("- Nothing scheduled")
+
+    # kal (pichle 24 ghante) kya upload hua
+    recent = []
+    for v in state["videos"].values():
+        if not is_hindi(v.get("title", "")) or not v.get("published"):
+            continue
+        pub = datetime.fromisoformat(v["published"].replace("Z", "+00:00"))
+        if cur - pub <= timedelta(hours=24):
+            info = parse_video_title(v["title"])
+            recent.append((pub, f"- {info['anime']} | {ep_text(info) or 'video'} | {fmt_time(pub)}"))
+    parts.append(f"UPLOADED IN LAST 24 HOURS - {len(recent)}")
+    parts.append("\n".join(t for _, t in sorted(recent)) if recent else "- No new Hindi dub uploads")
+
+    # jo schedule tha lekin nahi aaya (pichle 2 din)
+    missing = [x for x in schedule if x["release"] and x.get("source") != "expected"
+               and timedelta(hours=LATE_AFTER_H) <= cur - x["release"] <= timedelta(days=2)
+               and not find_upload(x, state)]
+    if missing:
+        parts.append(f"SCHEDULED BUT NOT UPLOADED - {len(missing)}")
+        parts.append("\n".join(line(x, True) for x in missing))
+
+    total = len(todays) + len(rest)
+    names = []
+    for x in todays:
+        if x["anime"] not in names:
+            names.append(x["anime"])
+    if todays:
+        title = f"Muse India Today ({len(todays)}): " + ", ".join(names[:3]) + (" ..." if len(names) > 3 else "")
+    else:
+        title = f"Muse India This Week: {total} episode{'s' if total != 1 else ''} (none today)"
+
+    body = "\n\n".join(parts) + "\n\nAll times are Pakistan time (PKT). \"(expected)\" = based on its usual upload time."
+    return title, body
+
+
+# ------------------------- main -------------------------
+def main():
+    if not TOPIC:
+        raise SystemExit("NTFY_TOPIC (secret NTFY_TOPIC_MUSE_INDIA) set nahi hai")
+
+    state = load_state()
+    manual = os.getenv("GITHUB_EVENT_NAME", "") == "workflow_dispatch"
+    pk_now = now().astimezone(PKT)
+    today = pk_now.date().isoformat()
+
+    # Pehle YouTube padho (taake andaze ke liye taaza history ho), phir schedule banao
+    upload_error = ""
+    try:
+        n = check_uploads(state, [])
+        print("New upload alerts:", n)
+    except Exception as e:
+        upload_error = f"{type(e).__name__}: {e}"
+        print("YouTube error:", upload_error)
+
+    schedule, schedule_error = build_schedule(state)
+    print("Schedule entries:", len(schedule), "|", schedule_error or "ok")
+    for x in schedule:
+        print("  ", x["source"], x["anime"], x["episode"], x["release"] or x["date"])
+
+    if schedule:
+        check_reminders(schedule, state)
+        check_late(schedule, state)
+
+    if manual or (pk_now.hour >= DAILY_HOUR and state["daily"] != today):
+        title, body = daily_report(schedule, state, schedule_error)
+        if manual:
+            title = "Manual check: " + title
+            body += f"\n\nSystem OK. Checked at {fmt_time(now())}."
+        send(title, body, priority=3, tags="calendar")
+        if not manual:
+            state["daily"] = today
+
+    # Koi bhi hissa fail ho to din mein sirf ek "Problem" message
+    if upload_error and state["problem"] != today:
+        send("Muse India Monitor: Problem",
+             f"Could not read the Muse India YouTube feed.\nError: {upload_error}\n\n"
+             "New episode alerts may be late. It will retry every 15 minutes.",
+             priority=4, tags="warning")
+        state["problem"] = today
+
+    save_state(state)
+    print("Monitor completed.")
+
+
+if __name__ == "__main__":
+    main()
