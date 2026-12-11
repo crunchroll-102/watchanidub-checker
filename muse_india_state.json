@@ -1,5 +1,23 @@
 {
   "videos": {
+    "5SuRMEhSyv0": {
+      "id": "5SuRMEhSyv0",
+      "title": "[Hindi Dub] My Unique Skill Makes Me OP Even at Level 1 - Episode 11 | Muse IN",
+      "published": "2026-12-11T15:30:07+00:00",
+      "link": "https://www.youtube.com/watch?v=5SuRMEhSyv0"
+    },
+    "CeYpUwkFgLs": {
+      "id": "CeYpUwkFgLs",
+      "title": "[Hindi Dub] Classroom of the Elite 4th Season - Episode 11 | Muse IN",
+      "published": "2026-12-11T15:00:11+00:00",
+      "link": "https://www.youtube.com/watch?v=CeYpUwkFgLs"
+    },
+    "H4vv66qimww": {
+      "id": "H4vv66qimww",
+      "title": "UQ Holder! - Episode 10 [EN Sub] | Muse IN",
+      "published": "2026-12-11T14:30:11+00:00",
+      "link": "https://www.youtube.com/watch?v=H4vv66qimww"
+    },
     "VwHLwZsWpck": {
       "id": "VwHLwZsWpck",
       "title": "Sasaki and Peeps - Episode 18 (S2E06) [EN Sub] | Muse IN",
@@ -591,7 +609,10 @@
     "rem60|firefly wedding|E7|2026-12-11": "2026-12-11T12:21:25.465512+00:00",
     "rem1440|classroom of the elite 4th season|E12|2026-12-12": "2026-12-11T12:21:25.465512+00:00",
     "out|the apothecary diaries season 3|E8|2026-12-11": "2026-12-11T12:21:26.367624+00:00",
-    "rem1440|my unique skill makes me op even at level 1|E12|2026-12-12": "2026-12-11T14:15:45.089868+00:00"
+    "rem1440|my unique skill makes me op even at level 1|E12|2026-12-12": "2026-12-11T14:15:45.089868+00:00",
+    "rem15|firefly wedding|E7|2026-12-11": "2026-12-11T15:59:36.450023+00:00",
+    "rem1440|ranma 1 2 season 3|E11|2026-12-12": "2026-12-11T15:59:36.450023+00:00",
+    "out|firefly wedding|E7|2026-12-11": "2026-12-11T15:59:36.882825+00:00"
   },
   "daily": "2026-12-11",
   "problem": "",
