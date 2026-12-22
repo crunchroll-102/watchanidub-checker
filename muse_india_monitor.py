@@ -112,6 +112,22 @@ def dur_text(mins):
     return "1 hour" if h == 1 else f"{h} hours"
 
 
+NTFY = {"sent": 0, "error": ""}                               # is run ka hisab, GitHub ke run page par dikhta hai
+NTFY_MAX = 3800                                               # bytes: is se lamba message ntfy file bana deta hai
+
+
+def split_text(text, limit=NTFY_MAX):
+    """Lambi list ko lines par tor kar hisson mein baantta hai."""
+    parts, cur = [], ""
+    for line in text.split("\n"):
+        if cur and len((cur + "\n" + line).encode()) > limit:
+            parts.append(cur.strip("\n"))
+            cur = line
+        else:
+            cur = cur + "\n" + line if cur else line
+    return parts + [cur.strip("\n")]
+
+
 def send(title, message, priority=3, tags="tv", click=None, delay=None):
     """delay = datetime: ntfy khud us waqt bhejega. Fail ho to False (taake agli run dobara try kare)."""
     if not TOPIC:
@@ -124,10 +140,14 @@ def send(title, message, priority=3, tags="tv", click=None, delay=None):
     if delay:
         payload["delay"] = str(int(delay.timestamp()))
     try:
-        request_retry("POST", SERVER, json=payload)
+        # ek dafa poori koshish nakam ho jaye to baqi messages par lamba intezar nahi (warna job timeout)
+        request_retry("POST", SERVER, waits=() if NTFY["error"] else (5, 15, 30), json=payload)
     except Exception as e:
-        print("ntfy error:", title, "|", e)
+        resp = getattr(e, "response", None)
+        NTFY["error"] = f"{e} {resp.text[:200] if resp is not None else ''}".strip()
+        print("ntfy error:", title, "|", NTFY["error"])
         return False
+    NTFY["sent"] += 1
     print("Sent:", title, ("| scheduled for " + fmt_time(delay)) if delay else "| now")
     return True
 
@@ -695,7 +715,12 @@ def main():
         if manual:
             title = "Manual check: " + title
             body += f"\n\nSystem OK. Checked at {fmt_time(now())}."
-        if send(title, body, priority=3, tags="calendar") and not manual:
+        parts = split_text(body)
+        report_ok = True
+        for i, part in enumerate(parts, 1):
+            name = title if len(parts) == 1 else f"({i}/{len(parts)}) {title}"
+            report_ok = send(name, part, priority=3, tags="calendar") and report_ok
+        if report_ok and not manual:
             state["daily"] = today
 
     yt_h = hours_since(state["yt_fail_since"]) or 0
@@ -716,6 +741,10 @@ def main():
             site["alerted"] = today
 
     save_state(state)
+    if NTFY["error"]:                               # green tick na aaye jab message gaya hi nahi
+        print(f"::error title=ntfy ko message nahi gaya::{NTFY['error']} | gaye: {NTFY['sent']}")
+        raise SystemExit(1)
+    print(f"::notice title=ntfy::{NTFY['sent']} message ntfy ko chale gaye")
     print("Monitor completed.")
 
 
