@@ -5,12 +5,16 @@ Source: https://anilumi.in/hindi-dub/this-week  (no AI, no Google News)
 Roz 1 baar chalta hai:
   1. Aaj + agle 24 ghante ke Hindi episodes ki list (digest) bhejta hai
   2. Har episode ka alert uske time pe schedule kar deta hai (ntfy "delay")
-Agar page se kuch nahi mila to "script broke" ka alert bhejta hai (silent fail nahi).
+List pehle muse_india_state.json se leta hai (muse_india_monitor.py har 3 ghante mein save karta hai).
+Woh 12 ghante se purani ho to website kholta hai. Website mana kare (403) to saved list hi use hoti hai.
+Error alert sirf tab jab dono jagah se kuch na mile.
 """
 
+import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -20,6 +24,9 @@ from bs4 import BeautifulSoup
 URL = "https://anilumi.in/hindi-dub/this-week"
 NTFY_SERVER = os.environ.get("NTFY_SERVER", "https://ntfy.sh").rstrip("/")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
+STATE_FILE = "muse_india_state.json"
+FRESH_H = 12          # saved list itne ghante tak taza samjhi jati hai
+MAX_AGE_H = 24 * 7    # is se purani saved list use nahi hoti
 # Comma separated keywords, e.g. "re:zero,apothecary,naruto". Khali = sab shows
 SHOWS = [s.strip().lower() for s in os.environ.get("SHOWS", "").split(",") if s.strip()]
 # Episode se kitne minute pehle alert chahiye
@@ -34,6 +41,35 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July",
 DAY_RE = re.compile(rf"^({DAYS})\s+(\d{{1,2}})\s+({'|'.join(MONTHS)})$")
 EP_RE = re.compile(r"^Episode\s+(\d+)\s*·\s*(.+?)\s*·\s*(.+)$")
 TIME_RE = re.compile(r"(\d{1,2}):(\d{2})\s*(am|pm)", re.I)
+
+
+def saved_list():
+    """muse_india_monitor.py ki saved list. Returns (episodes, kitne ghante purani) ya ([], None)."""
+    try:
+        with open(STATE_FILE, encoding="utf-8") as f:
+            site = json.load(f)["site"]
+        age = (datetime.now(IST) - datetime.fromisoformat(site["at"])).total_seconds() / 3600
+        eps = [{
+            "title": x["anime"], "ep": x["episode"], "platform": x["platform"],
+            "when": datetime.fromisoformat(x["release"]).astimezone(IST) if x["release"] else None,
+            "date": datetime.fromisoformat(x["date"]).date(),
+        } for x in site["entries"]]
+        return (eps, age) if eps and age <= MAX_AGE_H else ([], None)
+    except (OSError, ValueError, KeyError, TypeError) as ex:
+        print("Saved list nahi mili:", repr(ex))
+        return [], None
+
+
+def live_list(now):
+    lines, flat, page_title = fetch_page()
+    episodes = parse(lines, now)
+    print("Day-by-day parser:", len(episodes))
+    if not episodes:
+        episodes = parse_faq(flat, now)
+        print("FAQ parser:", len(episodes))
+    if not episodes:
+        raise ValueError(f"page khula magar 0 episodes mile (page title: {page_title})")
+    return episodes
 
 
 def fetch_page():
@@ -140,7 +176,11 @@ def send(title, message, delay_ts=None, tags=None, click=URL):
         payload["tags"] = tags
     if delay_ts:
         payload["delay"] = str(int(delay_ts))
-    r = requests.post(NTFY_SERVER, json=payload, timeout=30)
+    for wait in (5, 20, None):          # ntfy busy ho to dobara
+        r = requests.post(NTFY_SERVER, json=payload, timeout=30)
+        if wait is None or (r.status_code != 429 and r.status_code < 500):
+            break
+        time.sleep(wait)
     r.raise_for_status()
 
 
@@ -149,24 +189,21 @@ def main():
         sys.exit("NTFY_TOPIC set nahi hai")
 
     now = datetime.now(IST)
-    try:
-        lines, flat, page_title = fetch_page()
-    except Exception as ex:
-        send("Hindi dub alerts: error", f"Page fetch fail hua: {ex}", tags=["warning"])
-        raise
-
-    episodes = parse(lines, now)
-    print("Day-by-day parser:", len(episodes))
-    if not episodes:
-        episodes = parse_faq(flat, now)
-        print("FAQ parser:", len(episodes))
-
-    if not episodes:
-        send("Hindi dub alerts: kuch nahi mila",
-             f"0 episodes parse hue. Page title: {page_title}\n"
-             "Actions log ka screenshot bhejein.",
-             tags=["warning"])
-        sys.exit(1)
+    note = ""
+    episodes, age = saved_list()
+    if episodes and age <= FRESH_H:
+        print(f"Saved list: {len(episodes)} episodes, {age:.1f} ghante purani")
+    else:
+        try:
+            episodes = live_list(now)
+        except Exception as ex:
+            print("Website error:", ex)
+            if not episodes:
+                send("Hindi dub alerts: error",
+                     f"Website nahi khuli aur koi saved list bhi nahi hai.\n{ex}", tags=["warning"])
+                sys.exit(1)
+            if age > 24:
+                note = f"\n\n(List {round(age)} ghante purani hai, website nahi khul rahi. Time badal sakta hai.)"
 
     window_end = now + timedelta(hours=24)
     today = [e for e in episodes if wanted(e) and (
@@ -183,9 +220,9 @@ def main():
         for e in today:
             t = pkt_str(e["when"]) if e["when"] else "time nahi diya"
             lines.append(f"• {e['title']} Ep {e['ep']}\n  {t} · {e['platform']}")
-        send(f"Aaj ke Hindi dub episodes ({len(today)})", "\n".join(lines), tags=["tv"])
+        send(f"Aaj ke Hindi dub episodes ({len(today)})", "\n".join(lines) + note, tags=["tv"])
     else:
-        send("Aaj koi Hindi dub episode nahi", "Agle 24 ghante mein aap ki list ka koi episode nahi.",
+        send("Aaj koi Hindi dub episode nahi", "Agle 24 ghante mein aap ki list ka koi episode nahi." + note,
              tags=["zzz"])
 
     # 2) Har episode ka scheduled alert
