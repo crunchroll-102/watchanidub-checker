@@ -13,11 +13,18 @@ Har episode ke liye:
      Baqi platforms: release time par "OUT NOW"
   3. Muse India: 2 ghante baad bhi video nahi aaya -> "Not uploaded yet"
   4. Roz subah 8 baje (PKT): aaj + agle 6 din ki list
+
+Error kam karne ke liye:
+  - Website har 15 min nahi, har 3 ghante mein 1 baar kholte hain. Aakhri sahi list
+    muse_india_state.json mein save rehti hai, website block kare (403) to wahi chalti hai.
+    hindi_dub_alerts.py bhi yahi saved list use karta hai.
+  - YouTube feed fail ho to dobara try, phir doosra feed. Alert sirf 3 ghante lagatar fail par.
 """
 
 import os
 import re
 import json
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -32,6 +39,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 CHANNEL_ID = "UCYYhAzgWuxPauRXdPpLAX3Q"
 RSS = f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}"
+RSS_BACKUP = f"https://www.youtube.com/feeds/videos.xml?playlist_id=UU{CHANNEL_ID[2:]}"   # wahi videos, doosra feed
 MUSE_VIDEOS = f"https://www.youtube.com/channel/{CHANNEL_ID}/videos"
 SCHEDULE = "https://anilumi.in/hindi-dub/this-week"
 STATE_FILE = "muse_india_state.json"
@@ -39,10 +47,15 @@ STATE_FILE = "muse_india_state.json"
 DAILY_HOUR = int(os.getenv("DAILY_HOUR") or "8")              # roz subah ki list (PKT)
 REMIND_OFFSETS = sorted({int(x) for x in (os.getenv("REMIND_OFFSETS") or "1440,60,15").split(",")
                          if x.strip().isdigit() and int(x) > 0}, reverse=True)
-AHEAD_H = float(os.getenv("SCHEDULE_AHEAD_H") or "3")         # alert kitne ghante pehle ntfy par schedule ho
+AHEAD_H = float(os.getenv("SCHEDULE_AHEAD_H") or "8")         # alert kitne ghante pehle ntfy par schedule ho
 LATE_AFTER_H = int(os.getenv("LATE_AFTER_H") or "2")
 RELEASE_GRACE_H = 3                                           # release ke itne ghante baad tak "out" alert
 NEW_VIDEO_H = 48
+SITE_EVERY_H = 3                                              # website itne ghante mein 1 baar kholo
+SITE_RETRY_MIN = 55                                           # fail ho to itne minute baad dobara
+SITE_ALERT_H = 36                                             # itne ghante lagatar fail ho tab hi alert
+SITE_MAX_AGE_H = 24 * 7                                       # is se purani saved list use nahi hoti
+YT_ALERT_H = 3                                                # YouTube itne ghante lagatar fail ho tab hi alert
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
 
@@ -50,6 +63,31 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 # ------------------------- helpers -------------------------
 def now():
     return datetime.now(timezone.utc)
+
+
+def hours_since(iso):
+    """ISO time se ab tak kitne ghante. Khali/ghalat ho to None."""
+    try:
+        return (now() - datetime.fromisoformat(iso)).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return None
+
+
+def request_retry(method, url, waits=(5, 15, 30), codes=(429, 500, 502, 503, 504), **kw):
+    """Sirf waqti error par dobara try. 403 (mana) par dobara zor nahi lagate."""
+    for wait in (*waits, None):
+        try:
+            r = requests.request(method, url, timeout=30, **kw)
+            if r.status_code not in codes or wait is None:
+                r.raise_for_status()
+                return r
+            why = f"HTTP {r.status_code}"
+        except requests.ConnectionError as e:
+            if wait is None:
+                raise
+            why = type(e).__name__
+        print(f"{why}: {url} | {wait}s baad dobara")
+        time.sleep(wait)
 
 
 def fmt_time(dt):
@@ -86,8 +124,7 @@ def send(title, message, priority=3, tags="tv", click=None, delay=None):
     if delay:
         payload["delay"] = str(int(delay.timestamp()))
     try:
-        r = requests.post(SERVER, json=payload, timeout=30)
-        r.raise_for_status()
+        request_retry("POST", SERVER, json=payload)
     except Exception as e:
         print("ntfy error:", title, "|", e)
         return False
@@ -112,6 +149,8 @@ def load_state():
         "sent": raw.get("sent") or {},
         "daily": raw.get("daily") or "",
         "problem": raw.get("problem") or "",
+        "yt_fail_since": raw.get("yt_fail_since") or "",
+        "site": raw.get("site") or {},             # {at, entries, tried, fail_since, alerted}
         "seeded": raw.get("seeded", bool(videos)),
     }
 
@@ -324,14 +363,41 @@ def predict_from_uploads(state, days_ahead=7):
     return out
 
 
-def build_schedule(state):
-    site, site_error = [], ""
-    try:
-        site, total = get_site_schedule()
-        if total == 0:
-            site_error = "schedule page opened but could not be read (website may have changed)"
-    except Exception as e:
-        site_error = f"{type(e).__name__}: {e}"
+def pack(x):
+    return {**x, "date": x["date"].isoformat(), "release": x["release"].isoformat() if x["release"] else None}
+
+
+def unpack(x):
+    return {**x, "date": datetime.fromisoformat(x["date"]).date(),
+            "release": datetime.fromisoformat(x["release"]) if x["release"] else None}
+
+
+def site_schedule(state, fresh=False):
+    """Website ki list: 3 ghante tak saved wali, phir nayi. Website mana kare to aakhri saved list.
+       Returns (entries, error). error tabhi jab koi istemal ke qabil list na ho."""
+    c = state["site"]
+    age, tried = hours_since(c.get("at")), hours_since(c.get("tried"))
+    due = age is None or age >= SITE_EVERY_H or fresh
+    if due and (fresh or tried is None or tried * 60 >= SITE_RETRY_MIN):
+        c["tried"] = now().isoformat()
+        try:
+            entries, total = get_site_schedule()
+            if not total:
+                raise ValueError("page opened but could not be read (website may have changed)")
+            c.update(at=now().isoformat(), entries=[pack(x) for x in entries], fail_since="", error="")
+            return entries, ""
+        except Exception as e:
+            c["error"] = f"{type(e).__name__}: {e}"
+            c["fail_since"] = c.get("fail_since") or now().isoformat()
+            print("Website error:", c["error"])
+    if c.get("entries") and age is not None and age <= SITE_MAX_AGE_H:
+        print(f"Saved list use ho rahi hai ({age:.1f} ghante purani, {len(c['entries'])} episodes)")
+        return [unpack(x) for x in c["entries"]], ""
+    return [], c.get("error") or "not loaded yet"
+
+
+def build_schedule(state, fresh=False):
+    site, site_error = site_schedule(state, fresh)
 
     merged = list(site)
     for x in predict_from_uploads(state):
@@ -387,8 +453,12 @@ def link_of(x):
 # ------------------------- 1) Muse YouTube feed -------------------------
 def check_uploads(state):
     """Feed padh kar state mein save karta hai. Naye Hindi videos ki list wapas (alert baad mein)."""
-    r = requests.get(RSS, timeout=30, headers=UA)
-    r.raise_for_status()
+    codes = (404, 429, 500, 502, 503, 504)         # YouTube feed kabhi kabhi 404 bhi waqti deta hai
+    try:
+        r = request_retry("GET", RSS, codes=codes, headers=UA)
+    except Exception as e:
+        print("Main feed fail, doosra feed try:", e)
+        r = request_retry("GET", RSS_BACKUP, waits=(5,), codes=codes, headers=UA)
     root = ET.fromstring(r.content)
     ns = {"atom": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
 
@@ -405,7 +475,7 @@ def check_uploads(state):
             continue
         pub = datetime.fromisoformat(published.replace("Z", "+00:00"))
         if now() - pub <= timedelta(hours=NEW_VIDEO_H):
-            new.append({"title": title, "pub": pub, "link": link})
+            new.append({"id": vid, "title": title, "pub": pub, "link": link})
 
     if not state["seeded"]:
         print("Pehli run: purane videos save kiye, un par alert nahi bheja.")
@@ -413,7 +483,7 @@ def check_uploads(state):
     return new
 
 
-def alert_uploads(new, schedule):
+def alert_uploads(new, schedule, state):
     for v in new:
         info = parse_video_title(v["title"])
         sched = next((x for x in schedule if x.get("muse") and same_anime(x["anime"], info["anime"])
@@ -422,7 +492,7 @@ def alert_uploads(new, schedule):
         if sched and sched["release"] and v["pub"] - sched["release"] > timedelta(minutes=30):
             mins = int((v["pub"] - sched["release"]).total_seconds() // 60)
             late = f"\nNote: uploaded {mins // 60}h {mins % 60}m later than scheduled"
-        send(f"{info['anime']} - {ep_text(info) or 'New video'} (Hindi Dub)",
+        ok = send(f"{info['anime']} - {ep_text(info) or 'New video'} (Hindi Dub)",
              f"Anime: {info['anime']}\n"
              f"Episode: {ep_text(info).replace('Episode ', '') or 'not in title'}\n"
              f"Type: Hindi Dub\n"
@@ -430,6 +500,8 @@ def alert_uploads(new, schedule):
              f"Platform: Muse India (YouTube)\n"
              f"Status: OUT NOW{late}\n\n{v['link']}",
              priority=4, tags="white_check_mark,tv", click=v["link"])
+        if not ok:                                  # alert nahi gaya: agli run dobara bheje
+            state["videos"].pop(v["id"], None)
 
 
 # ------------------------- 2) Reminders: 1 din, 1 ghanta, 15 min -------------------------
@@ -506,13 +578,15 @@ def check_late(schedule, state):
         if k in state["sent"] or not (timedelta(hours=LATE_AFTER_H) <= overdue <= timedelta(hours=24)):
             continue
         if not find_upload(x, state):
-            send(f"Not uploaded yet: {x['anime']} - Episode {x['episode']}",
+            ok = send(f"Not uploaded yet: {x['anime']} - Episode {x['episode']}",
                  f"Anime: {x['anime']}\n"
                  f"Episode: {x['episode']}\n"
                  f"Scheduled: {fmt_day(x['release'].astimezone(PKT))}, {fmt_time(x['release'])}\n"
                  f"Status: {LATE_AFTER_H}+ hours late, no video found on Muse India yet.\n\n"
                  "It may be delayed. You will get an 'OUT NOW' alert when it is uploaded.",
                  priority=3, tags="hourglass", click=MUSE_VIDEOS)
+            if not ok:
+                continue
         state["sent"][k] = cur.isoformat()
 
 
@@ -537,6 +611,9 @@ def daily_report(schedule, state, schedule_error):
     if schedule_error:
         parts.append(f"Note: schedule website problem ({schedule_error}).\n"
                      "List below is from Muse India's usual upload times only.")
+    elif (hours_since(state["site"].get("at")) or 0) > 24:
+        parts.append(f"Note: website list is from {round(hours_since(state['site']['at']))} hours ago "
+                     "(website not opening). Times may have changed.")
 
     parts.append(f"TODAY ({fmt_day(today)}) - {len(todays)} episode{'s' if len(todays) != 1 else ''}")
     parts.append("\n".join(line(x) for x in todays) if todays else "- Nothing scheduled today")
@@ -596,16 +673,18 @@ def main():
     try:
         new_videos = check_uploads(state)
         print("New Hindi uploads:", len(new_videos))
+        state["yt_fail_since"] = ""
     except Exception as e:
         upload_error = f"{type(e).__name__}: {e}"
         print("YouTube error:", upload_error)
+        state["yt_fail_since"] = state["yt_fail_since"] or now().isoformat()
 
-    schedule, schedule_error = build_schedule(state)
+    schedule, schedule_error = build_schedule(state, fresh=manual)
     print("Schedule entries:", len(schedule), "|", schedule_error or "ok")
     for x in schedule:
         print("  ", x["source"], "|", x["platform"], "|", x["anime"], x["episode"], x["release"] or x["date"])
 
-    alert_uploads(new_videos, schedule)
+    alert_uploads(new_videos, schedule, state)
     if schedule:
         check_reminders(schedule, state)
         check_other_releases(schedule, state)
@@ -619,12 +698,22 @@ def main():
         if send(title, body, priority=3, tags="calendar") and not manual:
             state["daily"] = today
 
-    if upload_error and state["problem"] != today:
-        send("Hindi Dub Monitor: Problem",
-             f"Could not read the Muse India YouTube feed.\nError: {upload_error}\n\n"
-             "Muse 'OUT NOW' alerts may be late. It will retry every 15 minutes.",
-             priority=4, tags="warning")
-        state["problem"] = today
+    yt_h = hours_since(state["yt_fail_since"]) or 0
+    if upload_error and yt_h >= YT_ALERT_H and state["problem"] != today:
+        if send("Hindi Dub Monitor: Problem",
+                f"Could not read the Muse India YouTube feed for {round(yt_h)} hours.\nError: {upload_error}\n\n"
+                "Muse 'OUT NOW' alerts may be late. It keeps retrying by itself.",
+                priority=4, tags="warning"):
+            state["problem"] = today
+
+    site = state["site"]
+    site_h = hours_since(site.get("fail_since")) or 0
+    if site_h >= SITE_ALERT_H and site.get("alerted") != today:
+        if send("Hindi Dub Monitor: Schedule website problem",
+                f"anilumi.in has not opened for {round(site_h)} hours.\nError: {site.get('error')}\n\n"
+                "Alerts are running on the last saved list. New episodes or time changes may be missing.",
+                priority=4, tags="warning", click=SCHEDULE):
+            site["alerted"] = today
 
     save_state(state)
     print("Monitor completed.")
