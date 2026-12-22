@@ -1132,9 +1132,158 @@
     "rem15|mushoku tensei jobless reincarnation season 3|E7|2026-12-21": "2026-12-21T14:39:42.569569+00:00",
     "rem1440|rent a girlfriend|E6|2026-12-22": "2026-12-21T14:39:42.569569+00:00",
     "rem1440|mushoku tensei jobless reincarnation season 3|E8|2026-12-22": "2026-12-21T14:39:42.569569+00:00",
-    "rem1440|the laid off cheat granting mage enjoys a second lease on life|E12|2026-12-22": "2026-12-21T22:15:30.850240+00:00"
+    "rem1440|the laid off cheat granting mage enjoys a second lease on life|E12|2026-12-22": "2026-12-21T22:15:30.850240+00:00",
+    "rem60|rent a girlfriend|E6|2026-12-22": "2026-12-22T09:17:09.813018+00:00",
+    "rem15|rent a girlfriend|E6|2026-12-22": "2026-12-22T09:17:09.813018+00:00",
+    "rem60|the laid off cheat granting mage enjoys a second lease on life|E12|2026-12-22": "2026-12-22T09:17:09.813018+00:00",
+    "rem15|the laid off cheat granting mage enjoys a second lease on life|E12|2026-12-22": "2026-12-22T09:17:09.813018+00:00",
+    "rem60|mushoku tensei jobless reincarnation season 3|E8|2026-12-22": "2026-12-22T09:17:09.813018+00:00",
+    "rem15|mushoku tensei jobless reincarnation season 3|E8|2026-12-22": "2026-12-22T09:17:09.813018+00:00",
+    "rem1440|the detective is already dead season 2|E9|2026-12-23": "2026-12-22T09:17:09.813018+00:00",
+    "rem1440|rent a girlfriend|E7|2026-12-23": "2026-12-22T09:17:09.813018+00:00",
+    "rem1440|mushoku tensei jobless reincarnation season 3|E9|2026-12-23": "2026-12-22T09:17:09.813018+00:00",
+    "out|the laid off cheat granting mage enjoys a second lease on life|E12|2026-12-22": "2026-12-22T09:17:10.919573+00:00"
   },
   "daily": "2026-12-22",
   "problem": "2026-12-21",
+  "yt_fail_since": "",
+  "site": {
+    "tried": "2026-12-22T09:17:09.603876+00:00",
+    "at": "2026-12-22T09:17:09.811914+00:00",
+    "entries": [
+      {
+        "key": "the laid off cheat granting mage enjoys a second lease on life|E12|2026-12-22",
+        "anime": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",
+        "episode": 12,
+        "date": "2026-12-22",
+        "release": "2026-12-22T15:30:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "the detective is already dead season 2|E9|2026-12-23",
+        "anime": "The Detective Is Already Dead Season 2",
+        "episode": 9,
+        "date": "2026-12-23",
+        "release": "2026-12-23T13:30:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "the ramparts of ice season 2|E13|2026-12-24",
+        "anime": "The Ramparts of Ice Season 2",
+        "episode": 13,
+        "date": "2026-12-24",
+        "release": "2026-12-24T15:30:00+00:00",
+        "source": "site",
+        "platform": "Netflix",
+        "muse": false
+      },
+      {
+        "key": "the exiled heavy knight knows how to game the system|E20|2026-12-24",
+        "anime": "The Exiled Heavy Knight Knows How to Game the System",
+        "episode": 20,
+        "date": "2026-12-24",
+        "release": "2026-12-24T16:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "dragon ball super beerus|E7|2026-12-24",
+        "anime": "Dragon Ball Super: Beerus",
+        "episode": 7,
+        "date": "2026-12-24",
+        "release": "2026-12-24T16:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "the iceblade sorcerer shall rule the world ii|E9|2026-12-24",
+        "anime": "The Iceblade Sorcerer Shall Rule the World II",
+        "episode": 9,
+        "date": "2026-12-24",
+        "release": "2026-12-24T17:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "the apothecary diaries season 3|E10|2026-12-25",
+        "anime": "The Apothecary Diaries Season 3",
+        "episode": 10,
+        "date": "2026-12-25",
+        "release": "2026-12-25T15:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "firefly wedding|E9|2026-12-25",
+        "anime": "Firefly Wedding",
+        "episode": 9,
+        "date": "2026-12-25",
+        "release": "2026-12-25T16:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "that time i got reincarnated as a slime season 4|E18|2026-12-26",
+        "anime": "That Time I Got Reincarnated as a Slime Season 4",
+        "episode": 18,
+        "date": "2026-12-26",
+        "release": null,
+        "source": "site",
+        "platform": "Muse India (YouTube)",
+        "muse": true
+      },
+      {
+        "key": "a wild last boss appeared season 2|E11|2026-12-26",
+        "anime": "A Wild Last Boss Appeared! Season 2",
+        "episode": 11,
+        "date": "2026-12-26",
+        "release": "2026-12-26T13:30:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "blue box season 2|E12|2026-12-27",
+        "anime": "Blue Box Season 2",
+        "episode": 12,
+        "date": "2026-12-27",
+        "release": "2026-12-27T08:00:00+00:00",
+        "source": "site",
+        "platform": "Netflix",
+        "muse": false
+      },
+      {
+        "key": "even though i m a super timid noble girl i accepted the bet from my cunning fianc|E10|2026-12-27",
+        "anime": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning FiancÃ©",
+        "episode": 10,
+        "date": "2026-12-27",
+        "release": "2026-12-27T14:30:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "psyren|E10|2026-12-28",
+        "anime": "PSYREN",
+        "episode": 10,
+        "date": "2026-12-28",
+        "release": "2026-12-28T14:30:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      }
+    ],
+    "fail_since": "",
+    "error": ""
+  },
   "seeded": true
 }
