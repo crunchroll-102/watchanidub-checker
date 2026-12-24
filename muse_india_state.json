@@ -1239,7 +1239,7 @@
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-23T21:56:40.259331+00:00",
+    "tried": "2026-12-24T02:22:53.544689+00:00",
     "at": "2026-12-23T21:56:40.597827+00:00",
     "entries": [
       {
@@ -1363,8 +1363,8 @@
         "muse": false
       }
     ],
-    "fail_since": "",
-    "error": ""
+    "fail_since": "2026-12-24T02:22:53.598591+00:00",
+    "error": "HTTPError: 403 Client Error: Forbidden for url: https://anilumi.in/hindi-dub/this-week"
   },
   "seeded": true
 }
