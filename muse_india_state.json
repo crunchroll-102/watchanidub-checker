@@ -1233,14 +1233,34 @@
     "rem1440|the exiled heavy knight knows how to game the system|E20|2026-12-24": "2026-12-23T09:47:30.231255+00:00",
     "rem1440|dragon ball super beerus|E7|2026-12-24": "2026-12-23T09:47:30.231255+00:00",
     "rem1440|the iceblade sorcerer shall rule the world ii|E9|2026-12-24": "2026-12-23T09:47:30.231255+00:00",
-    "out|the detective is already dead season 2|E9|2026-12-23": "2026-12-23T09:47:33.228271+00:00"
+    "out|the detective is already dead season 2|E9|2026-12-23": "2026-12-23T09:47:33.228271+00:00",
+    "rem60|rent a girlfriend|E8|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem15|rent a girlfriend|E8|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem60|the ramparts of ice season 2|E13|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem15|the ramparts of ice season 2|E13|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem60|mushoku tensei jobless reincarnation season 3|E10|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem15|mushoku tensei jobless reincarnation season 3|E10|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem60|the exiled heavy knight knows how to game the system|E20|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem15|the exiled heavy knight knows how to game the system|E20|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem60|dragon ball super beerus|E7|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem15|dragon ball super beerus|E7|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem60|the iceblade sorcerer shall rule the world ii|E9|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem15|the iceblade sorcerer shall rule the world ii|E9|2026-12-24": "2026-12-24T09:11:23.105358+00:00",
+    "rem1440|the apothecary diaries season 3|E10|2026-12-25": "2026-12-24T09:11:23.105358+00:00",
+    "rem1440|rent a girlfriend|E9|2026-12-25": "2026-12-24T09:11:23.105358+00:00",
+    "rem1440|mushoku tensei jobless reincarnation season 3|E11|2026-12-25": "2026-12-24T09:11:23.105358+00:00",
+    "rem1440|firefly wedding|E9|2026-12-25": "2026-12-24T09:11:23.105358+00:00",
+    "out|the ramparts of ice season 2|E13|2026-12-24": "2026-12-24T09:11:23.892482+00:00",
+    "out|the exiled heavy knight knows how to game the system|E20|2026-12-24": "2026-12-24T09:11:23.892482+00:00",
+    "out|dragon ball super beerus|E7|2026-12-24": "2026-12-24T09:11:23.892482+00:00",
+    "out|the iceblade sorcerer shall rule the world ii|E9|2026-12-24": "2026-12-24T09:11:23.892482+00:00"
   },
-  "daily": "2026-12-23",
+  "daily": "2026-12-24",
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-24T02:22:53.544689+00:00",
-    "at": "2026-12-23T21:56:40.597827+00:00",
+    "tried": "2026-12-24T09:11:22.881789+00:00",
+    "at": "2026-12-24T09:11:23.103832+00:00",
     "entries": [
       {
         "key": "the ramparts of ice season 2|E13|2026-12-24",
@@ -1363,8 +1383,8 @@
         "muse": false
       }
     ],
-    "fail_since": "2026-12-24T02:22:53.598591+00:00",
-    "error": "HTTPError: 403 Client Error: Forbidden for url: https://anilumi.in/hindi-dub/this-week"
+    "fail_since": "",
+    "error": ""
   },
   "seeded": true
 }
