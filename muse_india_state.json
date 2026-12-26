@@ -1,5 +1,41 @@
 {
   "videos": {
+    "8Q6ZVlah-C8": {
+      "id": "8Q6ZVlah-C8",
+      "title": "[Telugu Dub] HUNTER×HUNTER - Episode 014 | Muse IN",
+      "published": "2026-12-26T16:30:07+00:00",
+      "link": "https://www.youtube.com/watch?v=8Q6ZVlah-C8"
+    },
+    "UYQYuaNPGx0": {
+      "id": "UYQYuaNPGx0",
+      "title": "[Hindi Dub] That Time I Got Reincarnated as a Slime - Episode 90 (S4E18) | Muse IN",
+      "published": "2026-12-26T16:30:07+00:00",
+      "link": "https://www.youtube.com/watch?v=UYQYuaNPGx0"
+    },
+    "Pa9cVh9PMFk": {
+      "id": "Pa9cVh9PMFk",
+      "title": "[Tamil Dub] HUNTER×HUNTER - Episode 014 | Muse IN",
+      "published": "2026-12-26T16:00:10+00:00",
+      "link": "https://www.youtube.com/watch?v=Pa9cVh9PMFk"
+    },
+    "20U2c5PC0Uc": {
+      "id": "20U2c5PC0Uc",
+      "title": "The Exiled Heavy Knight Knows How to Game the System - Episode 22 [EN Sub] | Muse IN",
+      "published": "2026-12-26T15:56:07+00:00",
+      "link": "https://www.youtube.com/watch?v=20U2c5PC0Uc"
+    },
+    "-JYPh6w600A": {
+      "id": "-JYPh6w600A",
+      "title": "[Hindi Dub] Mushoku Tensei: Jobless Reincarnation Season 3 - Episode 12 | Muse IN",
+      "published": "2026-12-26T15:30:11+00:00",
+      "link": "https://www.youtube.com/watch?v=-JYPh6w600A"
+    },
+    "0OHNgt6Fq-g": {
+      "id": "0OHNgt6Fq-g",
+      "title": "[Hindi Dub] Rent-A-Girlfriend - Episode 10 | Muse IN",
+      "published": "2026-12-26T15:00:11+00:00",
+      "link": "https://www.youtube.com/watch?v=0OHNgt6Fq-g"
+    },
     "ORn3I98TLZ8": {
       "id": "ORn3I98TLZ8",
       "title": "SELECTION PROJECT - Episode 10 [EN Sub] | Muse IN",
@@ -1368,8 +1404,8 @@
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-26T14:46:25.379139+00:00",
-    "at": "2026-12-26T07:50:57.551206+00:00",
+    "tried": "2026-12-26T19:19:30.883640+00:00",
+    "at": "2026-12-26T19:19:31.115565+00:00",
     "entries": [
       {
         "key": "a wild last boss appeared season 2|E11|2026-12-26",
@@ -1482,8 +1518,8 @@
         "muse": true
       }
     ],
-    "fail_since": "2026-12-26T14:46:25.439482+00:00",
-    "error": "HTTPError: 403 Client Error: Forbidden for url: https://anilumi.in/hindi-dub/this-week"
+    "fail_since": "",
+    "error": ""
   },
   "seeded": true
 }
