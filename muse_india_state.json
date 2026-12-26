@@ -1344,35 +1344,16 @@
     "rem1440|rent a girlfriend|E10|2026-12-26": "2026-12-25T08:45:37.136521+00:00",
     "rem1440|mushoku tensei jobless reincarnation season 3|E12|2026-12-26": "2026-12-25T08:45:37.136521+00:00",
     "out|the apothecary diaries season 3|E10|2026-12-25": "2026-12-25T08:45:39.723396+00:00",
-    "out|firefly wedding|E9|2026-12-25": "2026-12-25T08:45:39.723396+00:00"
+    "out|firefly wedding|E9|2026-12-25": "2026-12-25T08:45:39.723396+00:00",
+    "rem1440|blue box season 2|E12|2026-12-27": "2026-12-26T01:37:21.017391+00:00"
   },
   "daily": "2026-12-25",
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-25T21:28:30.775707+00:00",
-    "at": "2026-12-25T16:21:58.498820+00:00",
+    "tried": "2026-12-26T01:37:20.811829+00:00",
+    "at": "2026-12-26T01:37:21.015752+00:00",
     "entries": [
-      {
-        "key": "the apothecary diaries season 3|E10|2026-12-25",
-        "anime": "The Apothecary Diaries Season 3",
-        "episode": 10,
-        "date": "2026-12-25",
-        "release": "2026-12-25T15:00:00+00:00",
-        "source": "site",
-        "platform": "Crunchyroll",
-        "muse": false
-      },
-      {
-        "key": "firefly wedding|E9|2026-12-25",
-        "anime": "Firefly Wedding",
-        "episode": 9,
-        "date": "2026-12-25",
-        "release": "2026-12-25T16:00:00+00:00",
-        "source": "site",
-        "platform": "Crunchyroll",
-        "muse": false
-      },
       {
         "key": "that time i got reincarnated as a slime season 4|E18|2026-12-26",
         "anime": "That Time I Got Reincarnated as a Slime Season 4",
@@ -1462,10 +1443,30 @@
         "source": "site",
         "platform": "Crunchyroll",
         "muse": false
+      },
+      {
+        "key": "the apothecary diaries season 3|E11|2027-01-01",
+        "anime": "The Apothecary Diaries Season 3",
+        "episode": 11,
+        "date": "2027-01-01",
+        "release": "2027-01-01T15:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "firefly wedding|E10|2027-01-01",
+        "anime": "Firefly Wedding",
+        "episode": 10,
+        "date": "2027-01-01",
+        "release": "2027-01-01T16:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
       }
     ],
-    "fail_since": "2026-12-25T21:28:30.851750+00:00",
-    "error": "HTTPError: 403 Client Error: Forbidden for url: https://anilumi.in/hindi-dub/this-week"
+    "fail_since": "",
+    "error": ""
   },
   "seeded": true
 }
