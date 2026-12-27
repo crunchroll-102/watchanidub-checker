@@ -1,5 +1,11 @@
 {
   "videos": {
+    "qhrnH6SOVHI": {
+      "id": "qhrnH6SOVHI",
+      "title": "[Telugu Dub] HUNTER×HUNTER - Episode 015 | Muse IN",
+      "published": "2026-12-27T16:30:07+00:00",
+      "link": "https://www.youtube.com/watch?v=qhrnH6SOVHI"
+    },
     "yiLJY--Fyl8": {
       "id": "yiLJY--Fyl8",
       "title": "[Tamil Dub] HUNTER×HUNTER - Episode 015 | Muse IN",
@@ -1447,7 +1453,7 @@
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-27T16:29:37.110450+00:00",
+    "tried": "2026-12-27T20:57:38.167743+00:00",
     "at": "2026-12-27T16:29:37.343832+00:00",
     "entries": [
       {
@@ -1561,8 +1567,8 @@
         "muse": false
       }
     ],
-    "fail_since": "",
-    "error": ""
+    "fail_since": "2026-12-27T20:57:38.233442+00:00",
+    "error": "HTTPError: 403 Client Error: Forbidden for url: https://anilumi.in/hindi-dub/this-week"
   },
   "seeded": true
 }
