@@ -1,5 +1,35 @@
 {
   "videos": {
+    "Q6o-pBbKRq0": {
+      "id": "Q6o-pBbKRq0",
+      "title": "[Telugu Dub] HUNTER×HUNTER - Episode 016 | Muse IN",
+      "published": "2026-12-28T16:30:09+00:00",
+      "link": "https://www.youtube.com/watch?v=Q6o-pBbKRq0"
+    },
+    "g1v73AUqO24": {
+      "id": "g1v73AUqO24",
+      "title": "[Tamil Dub] HUNTER×HUNTER - Episode 016 | Muse IN",
+      "published": "2026-12-28T16:00:07+00:00",
+      "link": "https://www.youtube.com/watch?v=g1v73AUqO24"
+    },
+    "3nur0CEtFKo": {
+      "id": "3nur0CEtFKo",
+      "title": "[Hindi Dub] Mushoku Tensei: Jobless Reincarnation Season 3 - Episode 14 | Muse IN",
+      "published": "2026-12-28T15:30:11+00:00",
+      "link": "https://www.youtube.com/watch?v=3nur0CEtFKo"
+    },
+    "zfu2IYkLxxs": {
+      "id": "zfu2IYkLxxs",
+      "title": "[Hindi Dub] Rent-A-Girlfriend - Episode 12 | Muse IN",
+      "published": "2026-12-28T15:00:08+00:00",
+      "link": "https://www.youtube.com/watch?v=zfu2IYkLxxs"
+    },
+    "cQ3-4t9WDoM": {
+      "id": "cQ3-4t9WDoM",
+      "title": "SELECTION PROJECT - Episode 12 [EN Sub] | Muse IN",
+      "published": "2026-12-28T14:30:07+00:00",
+      "link": "https://www.youtube.com/watch?v=cQ3-4t9WDoM"
+    },
     "qhrnH6SOVHI": {
       "id": "qhrnH6SOVHI",
       "title": "[Telugu Dub] HUNTER×HUNTER - Episode 015 | Muse IN",
@@ -1462,19 +1492,9 @@
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-28T07:52:30.752551+00:00",
-    "at": "2026-12-28T07:52:30.972652+00:00",
+    "tried": "2026-12-28T18:46:03.266677+00:00",
+    "at": "2026-12-28T18:46:03.534068+00:00",
     "entries": [
-      {
-        "key": "psyren|E10|2026-12-28",
-        "anime": "PSYREN",
-        "episode": 10,
-        "date": "2026-12-28",
-        "release": "2026-12-28T14:30:00+00:00",
-        "source": "site",
-        "platform": "Crunchyroll",
-        "muse": false
-      },
       {
         "key": "the detective is already dead season 2|E10|2026-12-30",
         "anime": "The Detective Is Already Dead Season 2",
@@ -1571,6 +1591,16 @@
         "episode": 11,
         "date": "2027-01-03",
         "release": "2027-01-03T14:30:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "psyren|E11|2027-01-04",
+        "anime": "PSYREN",
+        "episode": 11,
+        "date": "2027-01-04",
+        "release": "2027-01-04T14:30:00+00:00",
         "source": "site",
         "platform": "Crunchyroll",
         "muse": false
