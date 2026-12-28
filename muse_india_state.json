@@ -1447,35 +1447,24 @@
     "rem1440|psyren|E10|2026-12-28": "2026-12-27T09:16:34.200957+00:00",
     "rem1440|rent a girlfriend|E12|2026-12-28": "2026-12-27T09:16:34.200957+00:00",
     "rem1440|mushoku tensei jobless reincarnation season 3|E14|2026-12-28": "2026-12-27T09:16:34.200957+00:00",
-    "out|even though i m a super timid noble girl i accepted the bet from my cunning fianc|E10|2026-12-27": "2026-12-27T09:16:35.434864+00:00"
+    "out|even though i m a super timid noble girl i accepted the bet from my cunning fianc|E10|2026-12-27": "2026-12-27T09:16:35.434864+00:00",
+    "rem60|psyren|E10|2026-12-28": "2026-12-28T07:52:30.974596+00:00",
+    "rem15|psyren|E10|2026-12-28": "2026-12-28T07:52:30.974596+00:00",
+    "rem60|rent a girlfriend|E12|2026-12-28": "2026-12-28T07:52:30.974596+00:00",
+    "rem15|rent a girlfriend|E12|2026-12-28": "2026-12-28T07:52:30.974596+00:00",
+    "rem60|mushoku tensei jobless reincarnation season 3|E14|2026-12-28": "2026-12-28T07:52:30.974596+00:00",
+    "rem15|mushoku tensei jobless reincarnation season 3|E14|2026-12-28": "2026-12-28T07:52:30.974596+00:00",
+    "rem1440|rent a girlfriend|E13|2026-12-29": "2026-12-28T07:52:30.974596+00:00",
+    "rem1440|mushoku tensei jobless reincarnation season 3|E15|2026-12-29": "2026-12-28T07:52:30.974596+00:00",
+    "out|psyren|E10|2026-12-28": "2026-12-28T07:52:32.845931+00:00"
   },
-  "daily": "2026-12-27",
+  "daily": "2026-12-28",
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-28T00:53:13.687770+00:00",
-    "at": "2026-12-27T16:29:37.343832+00:00",
+    "tried": "2026-12-28T07:52:30.752551+00:00",
+    "at": "2026-12-28T07:52:30.972652+00:00",
     "entries": [
-      {
-        "key": "blue box season 2|E12|2026-12-27",
-        "anime": "Blue Box Season 2",
-        "episode": 12,
-        "date": "2026-12-27",
-        "release": "2026-12-27T08:00:00+00:00",
-        "source": "site",
-        "platform": "Netflix",
-        "muse": false
-      },
-      {
-        "key": "even though i m a super timid noble girl i accepted the bet from my cunning fianc|E10|2026-12-27",
-        "anime": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning FiancÃ©",
-        "episode": 10,
-        "date": "2026-12-27",
-        "release": "2026-12-27T14:30:00+00:00",
-        "source": "site",
-        "platform": "Crunchyroll",
-        "muse": false
-      },
       {
         "key": "psyren|E10|2026-12-28",
         "anime": "PSYREN",
@@ -1565,10 +1554,30 @@
         "source": "site",
         "platform": "Crunchyroll",
         "muse": false
+      },
+      {
+        "key": "blue box season 2|E13|2027-01-03",
+        "anime": "Blue Box Season 2",
+        "episode": 13,
+        "date": "2027-01-03",
+        "release": "2027-01-03T08:00:00+00:00",
+        "source": "site",
+        "platform": "Netflix",
+        "muse": false
+      },
+      {
+        "key": "even though i m a super timid noble girl i accepted the bet from my cunning fianc|E11|2027-01-03",
+        "anime": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet From My Cunning FiancÃ©",
+        "episode": 11,
+        "date": "2027-01-03",
+        "release": "2027-01-03T14:30:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
       }
     ],
-    "fail_since": "2026-12-27T20:57:38.233442+00:00",
-    "error": "HTTPError: 403 Client Error: Forbidden for url: https://anilumi.in/hindi-dub/this-week"
+    "fail_since": "",
+    "error": ""
   },
   "seeded": true
 }
