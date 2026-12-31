@@ -1,5 +1,23 @@
 {
   "videos": {
+    "t16483JkdzA": {
+      "id": "t16483JkdzA",
+      "title": "🔴 [Hindi Dub] Mushoku Tensei: Jobless Reincarnation (S1～S3) | Road to 2027 New Year Marathon",
+      "published": "2026-12-31T10:33:35+00:00",
+      "link": "https://www.youtube.com/watch?v=t16483JkdzA"
+    },
+    "wl3XZ6rjsc4": {
+      "id": "wl3XZ6rjsc4",
+      "title": "《Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!》 - Character PV3 feat. Lumilia",
+      "published": "2026-12-31T10:15:14+00:00",
+      "link": "https://www.youtube.com/watch?v=wl3XZ6rjsc4"
+    },
+    "_n8xn6--c8o": {
+      "id": "_n8xn6--c8o",
+      "title": "🔴 [Hindi Dub] Attack on Titan (S1～S4) | Road to 2027 New Year Marathon",
+      "published": "2026-12-31T10:14:06+00:00",
+      "link": "https://www.youtube.com/watch?v=_n8xn6--c8o"
+    },
     "KGvP__uHYsE": {
       "id": "KGvP__uHYsE",
       "title": "[Telugu Dub] HUNTER×HUNTER - Episode 018 | Muse IN",
@@ -1602,14 +1620,28 @@
     "rem1440|dragon ball super beerus|E8|2026-12-31": "2026-12-30T11:08:43.113814+00:00",
     "rem1440|the iceblade sorcerer shall rule the world ii|E10|2026-12-31": "2026-12-30T11:08:43.113814+00:00",
     "out|the detective is already dead season 2|E10|2026-12-30": "2026-12-30T11:08:43.596557+00:00",
-    "rem1440|black torch|E3|2026-12-31": "2026-12-30T18:28:50.888265+00:00"
+    "rem1440|black torch|E3|2026-12-31": "2026-12-30T18:28:50.888265+00:00",
+    "rem60|black torch|E3|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem15|black torch|E3|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem60|the exiled heavy knight knows how to game the system|E21|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem15|the exiled heavy knight knows how to game the system|E21|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem60|dragon ball super beerus|E8|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem15|dragon ball super beerus|E8|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem60|the iceblade sorcerer shall rule the world ii|E10|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem15|the iceblade sorcerer shall rule the world ii|E10|2026-12-31": "2026-12-31T14:18:50.128100+00:00",
+    "rem1440|the apothecary diaries season 3|E11|2027-01-01": "2026-12-31T14:18:50.128100+00:00",
+    "rem1440|black torch|E4|2027-01-01": "2026-12-31T14:18:50.128100+00:00",
+    "rem1440|firefly wedding|E10|2027-01-01": "2026-12-31T14:18:50.128100+00:00",
+    "out|the exiled heavy knight knows how to game the system|E21|2026-12-31": "2026-12-31T14:18:50.571544+00:00",
+    "out|dragon ball super beerus|E8|2026-12-31": "2026-12-31T14:18:50.571544+00:00",
+    "out|the iceblade sorcerer shall rule the world ii|E10|2026-12-31": "2026-12-31T14:18:50.571544+00:00"
   },
   "daily": "2026-12-31",
   "problem": "2026-12-21",
-  "yt_fail_since": "2026-12-31T05:59:55.982911+00:00",
+  "yt_fail_since": "",
   "site": {
-    "tried": "2026-12-31T05:59:55.984104+00:00",
-    "at": "2026-12-31T05:59:56.172668+00:00",
+    "tried": "2026-12-31T14:18:49.823003+00:00",
+    "at": "2026-12-31T14:18:50.030839+00:00",
     "entries": [
       {
         "key": "the exiled heavy knight knows how to game the system|E21|2026-12-31",
