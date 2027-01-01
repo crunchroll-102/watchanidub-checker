@@ -1663,14 +1663,25 @@
     "out|the exiled heavy knight knows how to game the system|E21|2026-12-31": "2026-12-31T14:18:50.571544+00:00",
     "out|dragon ball super beerus|E8|2026-12-31": "2026-12-31T14:18:50.571544+00:00",
     "out|the iceblade sorcerer shall rule the world ii|E10|2026-12-31": "2026-12-31T14:18:50.571544+00:00",
-    "rem1440|rent a girlfriend|E16|2027-01-01": "2026-12-31T20:59:42.482040+00:00"
+    "rem1440|rent a girlfriend|E16|2027-01-01": "2026-12-31T20:59:42.482040+00:00",
+    "rem60|the apothecary diaries season 3|E11|2027-01-01": "2027-01-01T09:29:21.611932+00:00",
+    "rem15|the apothecary diaries season 3|E11|2027-01-01": "2027-01-01T09:29:21.611932+00:00",
+    "rem60|rent a girlfriend|E16|2027-01-01": "2027-01-01T09:29:21.611932+00:00",
+    "rem15|rent a girlfriend|E16|2027-01-01": "2027-01-01T09:29:21.611932+00:00",
+    "rem60|firefly wedding|E10|2027-01-01": "2027-01-01T09:29:21.611932+00:00",
+    "rem15|firefly wedding|E10|2027-01-01": "2027-01-01T09:29:21.611932+00:00",
+    "rem1440|a wild last boss appeared season 2|E12|2027-01-02": "2027-01-01T09:29:21.611932+00:00",
+    "rem1440|rent a girlfriend|E17|2027-01-02": "2027-01-01T09:29:21.611932+00:00",
+    "rem1440|that time i got reincarnated as a slime season 4|E19|2027-01-02": "2027-01-01T09:29:21.611932+00:00",
+    "out|the apothecary diaries season 3|E11|2027-01-01": "2027-01-01T09:29:23.261526+00:00",
+    "out|firefly wedding|E10|2027-01-01": "2027-01-01T09:29:23.261526+00:00"
   },
-  "daily": "2026-12-31",
+  "daily": "2027-01-01",
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2027-01-01T01:51:35.746665+00:00",
-    "at": "2027-01-01T01:51:36.049419+00:00",
+    "tried": "2027-01-01T09:29:21.457257+00:00",
+    "at": "2027-01-01T09:29:21.610595+00:00",
     "entries": [
       {
         "key": "the apothecary diaries season 3|E11|2027-01-01",
