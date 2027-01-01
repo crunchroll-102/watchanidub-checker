@@ -1723,29 +1723,9 @@
   "problem": "2026-12-21",
   "yt_fail_since": "",
   "site": {
-    "tried": "2027-01-01T17:40:53.878580+00:00",
-    "at": "2027-01-01T09:29:21.610595+00:00",
+    "tried": "2027-01-01T22:54:38.587050+00:00",
+    "at": "2027-01-01T22:54:38.769147+00:00",
     "entries": [
-      {
-        "key": "the apothecary diaries season 3|E11|2027-01-01",
-        "anime": "The Apothecary Diaries Season 3",
-        "episode": 11,
-        "date": "2027-01-01",
-        "release": "2027-01-01T15:00:00+00:00",
-        "source": "site",
-        "platform": "Crunchyroll",
-        "muse": false
-      },
-      {
-        "key": "firefly wedding|E10|2027-01-01",
-        "anime": "Firefly Wedding",
-        "episode": 10,
-        "date": "2027-01-01",
-        "release": "2027-01-01T16:00:00+00:00",
-        "source": "site",
-        "platform": "Crunchyroll",
-        "muse": false
-      },
       {
         "key": "that time i got reincarnated as a slime season 4|E19|2027-01-02",
         "anime": "That Time I Got Reincarnated as a Slime Season 4",
@@ -1815,10 +1795,30 @@
         "source": "site",
         "platform": "Crunchyroll",
         "muse": false
+      },
+      {
+        "key": "the apothecary diaries season 3|E12|2027-01-08",
+        "anime": "The Apothecary Diaries Season 3",
+        "episode": 12,
+        "date": "2027-01-08",
+        "release": "2027-01-08T15:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
+      },
+      {
+        "key": "firefly wedding|E11|2027-01-08",
+        "anime": "Firefly Wedding",
+        "episode": 11,
+        "date": "2027-01-08",
+        "release": "2027-01-08T16:00:00+00:00",
+        "source": "site",
+        "platform": "Crunchyroll",
+        "muse": false
       }
     ],
-    "fail_since": "2027-01-01T17:40:53.957126+00:00",
-    "error": "HTTPError: 403 Client Error: Forbidden for url: https://anilumi.in/hindi-dub/this-week"
+    "fail_since": "",
+    "error": ""
   },
   "seeded": true
 }
